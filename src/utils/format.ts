@@ -54,7 +54,7 @@ export function fmtDec(n: number | null | undefined, digits = 1): string {
 export function fmtDeltaPp(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return '—';
   const sign = n > 0 ? '+' : '';
-  return `${sign}${n.toFixed(1).replace('.', ',')} pp`;
+  return `${sign}${n.toFixed(1).replace('.', ',')}\u00A0pp`;
 }
 
 export function fmtDeltaPct(n: number | null | undefined): string {

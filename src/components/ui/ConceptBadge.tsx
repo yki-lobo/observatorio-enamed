@@ -14,11 +14,11 @@ export function ConceptBadge({
   prefix,
 }: ConceptBadgeProps) {
   if (!conceito) {
-    const label = status === 'sub_judice' ? 'Sub judice' : 'SC';
+    const label = status === 'sub_judice' ? 'Sub\u00A0judice' : 'SC';
     return (
       <span
-        className={`badge-sc font-mono-num inline-flex items-center justify-center rounded font-medium ${
-          compact ? 'text-[11px] px-1.5 py-0.5' : 'text-xs px-2 py-0.5'
+        className={`badge-sc tabular-num inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 rounded-full font-semibold ${
+          compact ? 'text-[11px] px-2.5 py-0.5' : 'text-xs px-3 py-1'
         }`}
         title={
           status === 'sub_judice'
@@ -33,11 +33,11 @@ export function ConceptBadge({
 
   return (
     <span
-      className={`badge-c${conceito} font-mono-num inline-flex items-center justify-center rounded font-semibold ${
-        compact ? 'text-xs px-2 py-0.5 min-w-[26px]' : 'text-xs px-2.5 py-1 min-w-[30px]'
+      className={`badge-c${conceito} tabular-num inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 rounded-full font-semibold ${
+        compact ? 'text-xs px-2.5 py-0.5 min-w-[28px]' : 'text-xs px-3 py-1 min-w-[32px]'
       }`}
     >
-      {prefix ? `${prefix} ${conceito}` : conceito}
+      {prefix ? `${prefix}\u00A0${conceito}` : conceito}
     </span>
   );
 }

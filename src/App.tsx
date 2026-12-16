@@ -111,15 +111,15 @@ export function App() {
         onShareUrl={copyShareUrl}
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-8">
         {loading ? (
-          <div className="space-y-4">
-            <div className="surface rounded-[10px] h-28 animate-pulse" />
-            <div className="surface rounded-[10px] h-96 animate-pulse" />
+          <div className="space-y-6">
+            <div className="surface rounded-[20px] h-32 animate-pulse" />
+            <div className="surface rounded-[20px] h-96 animate-pulse" />
           </div>
         ) : loadError || !analytics ? (
-          <div className="surface rounded-[10px] p-8 text-center space-y-2">
-            <h1 className="font-editorial text-xl font-semibold">
+          <div className="surface rounded-[20px] p-8 text-center space-y-2.5">
+            <h1 className="heading-apple text-xl text-primary">
               Erro ao carregar os dados do ENAMED
             </h1>
             <p className="text-sm text-secondary">{loadError || 'Dados indisponíveis.'}</p>

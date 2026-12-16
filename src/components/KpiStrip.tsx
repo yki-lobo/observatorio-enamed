@@ -87,17 +87,19 @@ export function KpiStrip({
   const pctC45 = cursosAvaliados > 0 ? Math.round((1000 * c45) / cursosAvaliados) / 10 : 0;
 
   return (
-    <section aria-label="Indicadores gerais do recorte" className="space-y-2">
+    <section aria-label="Indicadores gerais do recorte" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-secondary">
-          <span className="font-mono-num text-[11px] uppercase tracking-wider text-muted">
-            {isCompare ? 'Edição 2026 vs. 2025' : `Edição ${yr}`}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-secondary min-w-0">
+          <span className="tabular-num font-semibold text-primary whitespace-nowrap shrink-0">
+            {isCompare ? 'Edição\u00A02026\u00A0vs.\u00A02025' : `Edição\u00A0${yr}`}
           </span>
-          <span className="text-muted">·</span>
-          <span>
+          <span className="text-muted hidden sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <span className="min-w-0">
             {isFiltered ? (
-              <strong className="font-medium" style={{ color: 'var(--accent-ink)' }}>
-                Recorte filtrado ({fmtInt(cursosAvaliados)} cursos com conceito)
+              <strong className="font-semibold" style={{ color: 'var(--accent-ink)' }}>
+                Recorte filtrado ({fmtInt(cursosAvaliados)}&nbsp;cursos com conceito)
               </strong>
             ) : (
               <span>Panorama Brasil · Concluintes de Medicina</span>
@@ -108,62 +110,69 @@ export function KpiStrip({
           <button
             type="button"
             onClick={onResetFilters}
-            className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer hover:underline"
+            className="tactile inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-xs font-medium cursor-pointer hover:underline"
             style={{ color: 'var(--accent-ink)' }}
           >
-            <RotateCcw className="w-3 h-3" />
-            Restaurar panorama Brasil
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>Restaurar panorama Brasil</span>
           </button>
         )}
       </div>
 
-      {/* Single flat 4-cell KPI strip with 1px hairlines, ZERO gradients */}
-      <div
-        className="grid grid-cols-2 lg:grid-cols-4 rounded-[10px] overflow-hidden surface"
-      >
+      {/* Apple HIG Glass 4-Cell KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-[20px] overflow-hidden surface">
         {/* Cell 1 */}
-        <div className="p-4 hairline-r hairline-b lg:border-b-0">
-          <div className="text-[11px] font-mono-num uppercase tracking-wider text-muted">
+        <div className="p-4 sm:p-6 min-w-0 hairline-r hairline-b lg:border-b-0">
+          <div className="text-[11px] sm:text-xs font-medium text-secondary">
             Concluintes Avaliados
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-            <span className="font-mono-num text-2xl font-semibold text-primary">
+          <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+            <span className="kpi-num text-[22px] sm:text-[28px] text-primary">
               {fmtInt(avaliados)}
             </span>
             {isCompare && sliceDeltaAvalPct !== null && (
-              <DeltaPill value={fmtDeltaPct(sliceDeltaAvalPct)} positive={sliceDeltaAvalPct >= 0} neutralWarn={sliceDeltaAvalPct < -20} />
+              <DeltaPill
+                value={fmtDeltaPct(sliceDeltaAvalPct)}
+                positive={sliceDeltaAvalPct >= 0}
+                neutralWarn={sliceDeltaAvalPct < -20}
+              />
             )}
           </div>
-          <div className="text-xs text-muted mt-1">
-            em <span className="font-mono-num text-primary">{fmtInt(cursosAvaliados)}</span> cursos
-            {cursosSc > 0 ? ` · ${cursosSc} SC/susp.` : ''}
+          <div className="text-[11px] sm:text-xs text-muted mt-1.5 tabular-num">
+            em <span className="font-medium text-primary">{fmtInt(cursosAvaliados)}</span>&nbsp;cursos
+            {cursosSc > 0 ? ` · ${cursosSc}\u00A0SC/susp.` : ''}
           </div>
         </div>
 
         {/* Cell 2 */}
-        <div className="p-4 lg:border-r hairline-b lg:border-b-0" style={{ borderColor: 'var(--border-hairline)' }}>
-          <div className="text-[11px] font-mono-num uppercase tracking-wider text-muted">
+        <div
+          className="p-4 sm:p-6 min-w-0 hairline-b lg:border-b-0 lg:border-r"
+          style={{ borderColor: 'var(--border-hairline)' }}
+        >
+          <div className="text-[11px] sm:text-xs font-medium text-secondary">
             Concluintes Proficientes
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-            <span className="font-mono-num text-2xl font-semibold text-primary">
+          <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+            <span className="kpi-num text-[22px] sm:text-[28px] text-primary">
               {fmtInt(proficientes)}
             </span>
             {isCompare && sliceDeltaProfPct !== null && (
               <DeltaPill value={fmtDeltaPct(sliceDeltaProfPct)} positive={sliceDeltaProfPct >= 0} />
             )}
           </div>
-          <div className="text-xs text-muted mt-1">nota TRI ≥ 60,0 · padrão INEP</div>
+          <div className="text-[11px] sm:text-xs text-muted mt-1.5 tabular-num">
+            nota TRI ≥&nbsp;60,0 · padrão INEP
+          </div>
         </div>
 
         {/* Cell 3 */}
-        <div className="p-4 hairline-r">
-          <div className="text-[11px] font-mono-num uppercase tracking-wider text-muted">
+        <div className="p-4 sm:p-6 min-w-0 hairline-r">
+          <div className="text-[11px] sm:text-xs font-medium text-secondary">
             Proficiência {isFiltered ? 'do Recorte' : 'Nacional'}
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
+          <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
             <span
-              className="font-mono-num text-2xl font-semibold"
+              className="kpi-num text-[22px] sm:text-[28px]"
               style={{ color: 'var(--accent-ink)' }}
             >
               {fmtPct(pctPonderada)}
@@ -172,22 +181,24 @@ export function KpiStrip({
               <DeltaPill value={fmtDeltaPp(sliceDeltaPp)} positive={sliceDeltaPp >= 0} />
             )}
           </div>
-          <div className="text-xs text-muted mt-1">
+          <div className="text-[11px] sm:text-xs text-muted mt-1.5 tabular-num">
             ponderada · simples:{' '}
-            <span className="font-mono-num text-secondary">{fmtPct(pctSimples)}</span>
+            <span className="font-medium text-secondary">{fmtPct(pctSimples)}</span>
           </div>
         </div>
 
         {/* Cell 4 */}
-        <div className="p-4">
-          <div className="text-[11px] font-mono-num uppercase tracking-wider text-muted">
+        <div className="p-4 sm:p-6 min-w-0">
+          <div className="text-[11px] sm:text-xs font-medium text-secondary">
             Cursos Conceito 4 ou 5
           </div>
-          <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-            <span className="font-mono-num text-2xl font-semibold text-primary">
+          <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+            <span className="kpi-num text-[22px] sm:text-[28px] text-primary">
               {fmtInt(c45)}
             </span>
-            <span className="font-mono-num text-xs text-secondary">({fmtPct(pctC45)})</span>
+            <span className="tabular-num text-[11px] sm:text-xs font-medium text-secondary whitespace-nowrap">
+              ({fmtPct(pctC45)})
+            </span>
             {isCompare && sliceDeltaC45 !== null && sliceDeltaC45 !== 0 && (
               <DeltaPill
                 value={`${sliceDeltaC45 > 0 ? '+' : ''}${sliceDeltaC45}`}
@@ -195,8 +206,12 @@ export function KpiStrip({
               />
             )}
           </div>
-          <div className="text-xs text-muted mt-1 font-mono-num">
-            {c5} C5 · {c4} C4 · {c12} C1–C2
+          <div className="text-[11px] sm:text-xs text-muted mt-1.5 tabular-num flex flex-wrap gap-x-1.5">
+            <span className="whitespace-nowrap">{c5}&nbsp;C5</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">{c4}&nbsp;C4</span>
+            <span aria-hidden="true">·</span>
+            <span className="whitespace-nowrap">{c12}&nbsp;C1–C2</span>
           </div>
         </div>
       </div>
@@ -219,7 +234,10 @@ function DeltaPill({
       ? { backgroundColor: 'var(--delta-up-bg)', color: 'var(--delta-up-fg)' }
       : { backgroundColor: 'var(--delta-down-bg)', color: 'var(--delta-down-fg)' };
   return (
-    <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded font-medium" style={style}>
+    <span
+      className="tabular-num inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] px-2.5 py-0.5 rounded-full font-semibold"
+      style={style}
+    >
       {value}
     </span>
   );

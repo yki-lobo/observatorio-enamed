@@ -55,28 +55,33 @@ function createReferenceLinePlugin(lines: ReferenceLine[]): Plugin {
 
         if (line.label) {
           ctx.setLineDash([]);
-          ctx.font = "600 10px 'JetBrains Mono', monospace";
+          ctx.font =
+            '600 10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif';
           const bgSurface =
             getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim() ||
             '#FFFFFF';
-          const padX = 4;
+          const padX = 6;
           const tw = ctx.measureText(line.label).width;
           if (line.axis === 'x') {
-            const onLeft = pos > chartArea.right - 90;
+            const onLeft = pos > chartArea.right - 96;
             ctx.textAlign = onLeft ? 'right' : 'left';
-            const xOff = onLeft ? pos - 5 : pos + 5;
+            const xOff = onLeft ? pos - 7 : pos + 7;
             const rectX = onLeft ? xOff - tw - padX : xOff - padX;
             ctx.fillStyle = bgSurface;
-            ctx.fillRect(rectX, chartArea.top + 2, tw + padX * 2, 14);
+            ctx.beginPath();
+            ctx.roundRect(rectX, chartArea.top + 2, tw + padX * 2, 16, 8);
+            ctx.fill();
             ctx.fillStyle = color;
-            ctx.fillText(line.label, xOff, chartArea.top + 12);
+            ctx.fillText(line.label, xOff, chartArea.top + 13.5);
           } else {
             ctx.textAlign = 'left';
-            const xOff = chartArea.left + 6;
+            const xOff = chartArea.left + 8;
             ctx.fillStyle = bgSurface;
-            ctx.fillRect(xOff - padX, pos - 15, tw + padX * 2, 13);
+            ctx.beginPath();
+            ctx.roundRect(xOff - padX, pos - 18, tw + padX * 2, 16, 8);
+            ctx.fill();
             ctx.fillStyle = color;
-            ctx.fillText(line.label, xOff, pos - 5);
+            ctx.fillText(line.label, xOff, pos - 6.5);
           }
         }
       }

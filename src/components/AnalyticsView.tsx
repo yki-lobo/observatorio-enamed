@@ -17,6 +17,9 @@ interface AnalyticsViewProps {
   onOpenDrawer: (coCurso: string) => void;
 }
 
+const CHART_FONT =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif';
+
 export function AnalyticsView({
   courses,
   analytics,
@@ -60,40 +63,37 @@ export function AnalyticsView({
   const quar = analytics.quartanistas2026;
 
   return (
-    <div className="space-y-6">
-      <div className="max-w-3xl space-y-1">
-        <p
-          className="font-mono-num text-[11px] uppercase tracking-wider"
-          style={{ color: 'var(--accent-ink)' }}
-        >
+    <div className="space-y-8">
+      <div className="max-w-3xl space-y-1.5">
+        <p className="text-xs font-semibold" style={{ color: 'var(--accent-ink)' }}>
           Radiografia por Conceito, Natureza Jurídica, Área Médica e Coorte
         </p>
-        <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h1 className="heading-apple text-2xl sm:text-3xl text-primary">
           Análises Estruturais &amp; Grandes Áreas Médicas
         </h1>
         <p className="text-sm text-secondary leading-relaxed">
           Distribuição oficial dos conceitos MEC, desempenho por categoria administrativa com linha
-          de referência nacional, acerto médio nas grandes áreas e o contraste entre concluintes (6º
-          ano) e quartanistas (4º ano) em 2026.
+          de referência nacional, acerto médio nas grandes áreas e o contraste entre concluintes
+          (6º&nbsp;ano) e quartanistas (4º&nbsp;ano) em 2026.
         </p>
       </div>
 
       {/* Row 1: Concepts Distribution + Category Bars */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {/* Concept Distribution */}
-        <div className="surface rounded-[10px] p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
                 Distribuição de Conceitos MEC
               </h2>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-xs text-muted mt-1">
                 {isCompare
                   ? 'Comparativo 2025 (348 cursos) vs. 2026 (342 cursos)'
                   : `${fmtInt(natYr.cursosAvaliados)} cursos avaliados com conceito em ${yr}`}
               </p>
             </div>
-            <span className="font-mono-num text-[11px] px-2 py-0.5 rounded surface-subtle text-secondary">
+            <span className="inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full surface-subtle text-secondary">
               Cursos
             </span>
           </div>
@@ -115,14 +115,14 @@ export function AnalyticsView({
                       backgroundColor: d25.map((x) => cssVar(`--c${x.conceito}-bar`) + '66'),
                       borderColor: d25.map((x) => cssVar(`--c${x.conceito}-bar`)),
                       borderWidth: 1.2,
-                      borderRadius: 4,
+                      borderRadius: 6,
                       barPercentage: 0.78,
                     },
                     {
                       label: '2026',
                       data: d26.map((x) => x.count),
                       backgroundColor: d26.map((x) => cssVar(`--c${x.conceito}-bar`)),
-                      borderRadius: 4,
+                      borderRadius: 6,
                       barPercentage: 0.78,
                     },
                   ]
@@ -131,7 +131,7 @@ export function AnalyticsView({
                       label: `Cursos (${yr})`,
                       data: natYr.conceitosDist.map((x) => x.count),
                       backgroundColor: natYr.conceitosDist.map((x) => cssVar(`--c${x.conceito}-bar`)),
-                      borderRadius: 4,
+                      borderRadius: 6,
                       barPercentage: 0.62,
                     },
                   ];
@@ -150,7 +150,7 @@ export function AnalyticsView({
                       labels: {
                         color: cssVar('--ink-secondary'),
                         boxWidth: 10,
-                        font: { family: 'JetBrains Mono', size: 11 },
+                        font: { family: CHART_FONT, size: 11, weight: 500 },
                       },
                     },
                     tooltip: {
@@ -158,7 +158,11 @@ export function AnalyticsView({
                         label: (item) => {
                           const idx = item.dataIndex;
                           const src =
-                            isCompare && item.datasetIndex === 0 ? d25[idx] : isCompare ? d26[idx] : natYr.conceitosDist[idx];
+                            isCompare && item.datasetIndex === 0
+                              ? d25[idx]
+                              : isCompare
+                                ? d26[idx]
+                                : natYr.conceitosDist[idx];
                           return `${item.dataset.label}: ${src.count} cursos (${fmtPct(src.pct)})`;
                         },
                       },
@@ -169,7 +173,7 @@ export function AnalyticsView({
                       grid: { display: false },
                       ticks: {
                         color: cssVar('--ink-secondary'),
-                        font: { family: 'JetBrains Mono', size: 11, weight: 600 },
+                        font: { family: CHART_FONT, size: 11, weight: 600 },
                       },
                     },
                     y: {
@@ -178,7 +182,7 @@ export function AnalyticsView({
                       grid: { color: cssVar('--border-hairline') },
                       ticks: {
                         color: cssVar('--ink-secondary'),
-                        font: { family: 'JetBrains Mono', size: 11 },
+                        font: { family: CHART_FONT, size: 11 },
                       },
                     },
                   },
@@ -189,18 +193,18 @@ export function AnalyticsView({
         </div>
 
         {/* Administrative Category Horizontal Bars */}
-        <div className="surface rounded-[10px] p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
                 Proficiência por Categoria Administrativa ({yr})
               </h2>
-              <p className="text-xs text-muted mt-0.5">
-                Linha vertical indica média nacional ({fmtPct(natAvg)}) · destaque Teal acima da
+              <p className="text-xs text-muted mt-1">
+                Linha vertical indica média nacional ({fmtPct(natAvg)}) · destaque azul acima da
                 média
               </p>
             </div>
-            <div className="seg-group">
+            <div className="seg-group shrink-0">
               <button
                 type="button"
                 onClick={() => setCatMethod('weighted')}
@@ -218,7 +222,7 @@ export function AnalyticsView({
             </div>
           </div>
 
-          <div className="space-y-3 pt-1">
+          <div className="space-y-3.5 pt-1">
             {[...catList]
               .sort((a, b) =>
                 catMethod === 'weighted'
@@ -229,16 +233,16 @@ export function AnalyticsView({
                 const val = catMethod === 'weighted' ? item.pctPonderada : item.pctSimples;
                 const above = val >= natAvg;
                 return (
-                  <div key={item.categoria} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs gap-2">
-                      <span className="font-medium text-primary truncate">
+                  <div key={item.categoria} className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between text-xs gap-2 min-w-0">
+                      <span className="font-medium text-primary truncate min-w-0">
                         {item.categoria}{' '}
-                        <span className="font-mono-num text-[11px] text-muted">
-                          ({item.cursosAvaliados} cursos · {fmtInt(item.avaliados)} al.)
+                        <span className="tabular-num text-[11px] text-muted font-normal">
+                          ({item.cursosAvaliados}&nbsp;cursos · {fmtInt(item.avaliados)}&nbsp;al.)
                         </span>
                       </span>
                       <span
-                        className="font-mono-num font-semibold shrink-0"
+                        className="tabular-num font-semibold whitespace-nowrap shrink-0"
                         style={{ color: above ? 'var(--accent-ink)' : 'var(--ink-secondary)' }}
                       >
                         {fmtPct(val)}
@@ -246,7 +250,7 @@ export function AnalyticsView({
                     </div>
                     <div className="relative bar-track h-2">
                       <div
-                        className="h-full rounded-[3px]"
+                        className="bar-fill"
                         style={{
                           width: `${val}%`,
                           backgroundColor: above ? 'var(--accent-primary)' : 'var(--border-strong)',
@@ -270,36 +274,39 @@ export function AnalyticsView({
       </div>
 
       {/* Row 2: Grandes Áreas Médicas + Scatter (n vs %) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {/* Grandes Áreas Médicas */}
-        <div className="surface rounded-[10px] p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
-                Desempenho por Grandes Áreas Médicas ({yr === '2025' ? '5 Áreas · 2025' : '7 Áreas · 2026'})
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
+                Desempenho por Grandes Áreas Médicas (
+                {yr === '2025' ? '5\u00A0Áreas · 2025' : '7\u00A0Áreas · 2026'})
               </h2>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-xs text-muted mt-1">
                 {yr === '2025'
                   ? 'Percentual médio de acertos nos 90 itens válidos (aplicação 2025)'
                   : 'Percentual médio de acertos nos 94 itens válidos: Concluintes vs. Quartanistas'}
               </p>
             </div>
-            <span className="font-mono-num text-[11px] px-2 py-0.5 rounded surface-subtle text-secondary">
-              {yr === '2025' ? '5 Áreas' : '7 Áreas'}
+            <span className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full surface-subtle text-secondary">
+              {yr === '2025' ? '5\u00A0Áreas' : '7\u00A0Áreas'}
             </span>
           </div>
 
           {yr === '2025' ? (
             <div className="space-y-3.5 pt-1">
               {analytics.areas.areas2025.map((a) => (
-                <div key={a.label} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-primary">
+                <div key={a.label} className="space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between text-xs gap-2 min-w-0">
+                    <span className="font-medium text-primary truncate min-w-0">
                       {a.label}{' '}
-                      <span className="font-mono-num text-[11px] text-muted">({a.items} itens)</span>
+                      <span className="tabular-num text-[11px] text-muted font-normal">
+                        ({a.items}&nbsp;itens)
+                      </span>
                     </span>
                     <span
-                      className="font-mono-num font-semibold"
+                      className="tabular-num font-semibold whitespace-nowrap shrink-0"
                       style={{ color: 'var(--accent-ink)' }}
                     >
                       {fmtPct(a.pctAcerto)}
@@ -307,7 +314,7 @@ export function AnalyticsView({
                   </div>
                   <div className="bar-track h-2">
                     <div
-                      className="h-full rounded-[3px]"
+                      className="bar-fill"
                       style={{
                         width: `${a.pctAcerto}%`,
                         backgroundColor: 'var(--accent-primary)',
@@ -316,57 +323,59 @@ export function AnalyticsView({
                   </div>
                 </div>
               ))}
-              <div className="surface-subtle rounded-[6px] p-2.5 text-[11px] text-secondary flex items-start gap-2">
-                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-muted" />
-                <span>
+              <div className="surface-subtle rounded-[12px] p-3 text-xs text-secondary flex items-start gap-2.5 leading-relaxed">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-muted" />
+                <span className="min-w-0">
                   Em 2025 o INEP agrupou 5 áreas (90 itens válidos). A partir de 2026 passou a
                   divulgar 7 áreas separando Saúde Coletiva (10 itens) e Saúde Mental (10 itens).
                 </span>
               </div>
             </div>
           ) : (
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center gap-4 text-[11px] font-mono-num text-secondary">
-                <span className="inline-flex items-center gap-1.5">
+            <div className="space-y-3.5 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-secondary">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   <span
-                    className="w-2.5 h-2.5 rounded-[2px]"
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: 'var(--accent-primary)' }}
                   />
-                  Concluintes (6º ano)
+                  Concluintes (6º&nbsp;ano)
                 </span>
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   <span
-                    className="w-2.5 h-2.5 rounded-[2px]"
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: 'var(--border-strong)' }}
                   />
-                  Quartanistas (4º ano)
+                  Quartanistas (4º&nbsp;ano)
                 </span>
               </div>
               {analytics.areas.areas2026Concluintes.map((a, i) => {
                 const qArea = analytics.areas.areas2026Quartanistas[i];
                 const gap = Math.round((a.pctAcerto - qArea.pctAcerto) * 10) / 10;
                 return (
-                  <div key={a.label} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs gap-2">
-                      <span className="font-medium text-primary truncate">
+                  <div key={a.label} className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between text-xs gap-x-2 gap-y-0.5 min-w-0">
+                      <span className="font-medium text-primary truncate min-w-0">
                         {a.label}{' '}
-                        <span className="font-mono-num text-[11px] text-muted">
+                        <span className="tabular-num text-[11px] text-muted font-normal">
                           ({a.items}q)
                         </span>
                       </span>
-                      <span className="font-mono-num text-xs shrink-0">
-                        <strong style={{ color: 'var(--accent-ink)' }}>
+                      <span className="tabular-num text-xs whitespace-nowrap shrink-0">
+                        <strong className="font-semibold" style={{ color: 'var(--accent-ink)' }}>
                           {fmtPct(a.pctAcerto)}
                         </strong>
                         <span className="text-muted mx-1">vs</span>
                         <span className="text-secondary">{fmtPct(qArea.pctAcerto)}</span>
-                        <span className="text-[10px] text-muted ml-1">(+{fmtDec(gap)} pp)</span>
+                        <span className="text-[11px] text-muted ml-1">
+                          (+{fmtDec(gap)}&nbsp;pp)
+                        </span>
                       </span>
                     </div>
                     <div className="space-y-1">
                       <div className="bar-track h-1.5">
                         <div
-                          className="h-full rounded-[3px]"
+                          className="bar-fill"
                           style={{
                             width: `${a.pctAcerto}%`,
                             backgroundColor: 'var(--accent-primary)',
@@ -375,7 +384,7 @@ export function AnalyticsView({
                       </div>
                       <div className="bar-track h-1.5">
                         <div
-                          className="h-full rounded-[3px]"
+                          className="bar-fill"
                           style={{
                             width: `${qArea.pctAcerto}%`,
                             backgroundColor: 'var(--border-strong)',
@@ -391,18 +400,18 @@ export function AnalyticsView({
         </div>
 
         {/* Scatter: n vs % */}
-        <div className="surface rounded-[10px] p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
                 Dispersão: Tamanho da Turma (n) × Proficiência ({yr})
               </h2>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-xs text-muted mt-1">
                 Linha tracejada = média Brasil ({fmtPct(natYr.pctPonderada)}) · clique no ponto para
                 abrir Raio-X
               </p>
             </div>
-            <div className="seg-group">
+            <div className="seg-group shrink-0">
               <button
                 type="button"
                 onClick={() => setScatterFilter('all')}
@@ -422,7 +431,7 @@ export function AnalyticsView({
                 onClick={() => setScatterFilter('privada')}
                 className={`seg-btn ${scatterFilter === 'privada' ? 'active' : ''}`}
               >
-                Privadas/Outras
+                Privadas
               </button>
             </div>
           </div>
@@ -465,7 +474,7 @@ export function AnalyticsView({
                     labels: {
                       color: cssVar('--ink-secondary'),
                       boxWidth: 9,
-                      font: { family: 'JetBrains Mono', size: 10 },
+                      font: { family: CHART_FONT, size: 11 },
                     },
                   },
                   tooltip: {
@@ -484,12 +493,12 @@ export function AnalyticsView({
                       display: true,
                       text: 'Concluintes avaliados (n)',
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'Inter', size: 11 },
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
                     },
                     grid: { color: cssVar('--border-hairline') },
                     ticks: {
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'JetBrains Mono', size: 11 },
+                      font: { family: CHART_FONT, size: 11 },
                     },
                   },
                   y: {
@@ -499,12 +508,12 @@ export function AnalyticsView({
                       display: true,
                       text: '% Proficiência',
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'Inter', size: 11 },
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
                     },
                     grid: { color: cssVar('--border-hairline') },
                     ticks: {
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'JetBrains Mono', size: 11 },
+                      font: { family: CHART_FONT, size: 11 },
                       callback: (v) => `${v}%`,
                     },
                   },
@@ -516,63 +525,57 @@ export function AnalyticsView({
       </div>
 
       {/* Row 3: Full-width Quartanistas vs Concluintes 2026 Panorama */}
-      <div className="surface rounded-[10px] p-5 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 hairline-b pb-4">
-          <div className="max-w-2xl space-y-1">
-            <p
-              className="font-mono-num text-[11px] uppercase tracking-wider"
-              style={{ color: 'var(--accent-ink)' }}
-            >
+      <div className="surface rounded-[20px] p-5 sm:p-6 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 hairline-b pb-5">
+          <div className="max-w-2xl space-y-1.5 min-w-0">
+            <p className="text-xs font-semibold" style={{ color: 'var(--accent-ink)' }}>
               Novidade dos Microdados 2026 · Separados do Conceito MEC
             </p>
-            <h2 className="font-editorial text-xl sm:text-2xl font-semibold">
-              Concluintes (6º ano) vs. Quartanistas (4º ano) em 2026
+            <h2 className="heading-apple text-xl sm:text-2xl text-primary">
+              Concluintes (6º&nbsp;ano) vs. Quartanistas (4º&nbsp;ano) em 2026
             </h2>
             <p className="text-xs text-secondary leading-relaxed">
-              Em 2026, o ENAMED passou a avaliar também estudantes do 4º ano como diagnóstico
+              Em 2026, o ENAMED passou a avaliar também estudantes do 4º&nbsp;ano como diagnóstico
               formativo. As notas estão equalizadas na mesma régua TRI de 0 a 100 (ponto de corte de
-              proficiência = 60,0).
+              proficiência&nbsp;=&nbsp;60,0).
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 shrink-0">
-            <div className="surface-subtle rounded-[6px] px-3 py-2">
-              <div className="text-[10px] font-mono-num uppercase text-muted">
-                Concluintes 2026
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto shrink-0">
+            <div className="surface-subtle rounded-[12px] px-4 py-3 min-w-0">
+              <div className="text-[11px] font-medium text-muted">Concluintes 2026</div>
               <div
-                className="font-mono-num text-lg font-semibold mt-0.5"
+                className="kpi-num text-lg mt-1 whitespace-nowrap"
                 style={{ color: 'var(--accent-ink)' }}
               >
-                {fmtPct(analytics.national['2026'].pctPonderada)} ≥ 60
+                {fmtPct(analytics.national['2026'].pctPonderada)}&nbsp;≥&nbsp;60
               </div>
-              <div className="font-mono-num text-[11px] text-muted">
+              <div className="tabular-num text-[11px] text-muted mt-0.5 whitespace-nowrap">
                 Mediana {fmtDec(analytics.national['2026'].notaMediana)} · n=
                 {fmtInt(analytics.national['2026'].avaliados)}
               </div>
             </div>
-            <div className="surface-subtle rounded-[6px] px-3 py-2">
-              <div className="text-[10px] font-mono-num uppercase text-muted">
-                Quartanistas 2026
+            <div className="surface-subtle rounded-[12px] px-4 py-3 min-w-0">
+              <div className="text-[11px] font-medium text-muted">Quartanistas 2026</div>
+              <div className="kpi-num text-lg text-primary mt-1 whitespace-nowrap">
+                {fmtPct(quar.pct60)}&nbsp;≥&nbsp;60
               </div>
-              <div className="font-mono-num text-lg font-semibold text-primary mt-0.5">
-                {fmtPct(quar.pct60)} ≥ 60
-              </div>
-              <div className="font-mono-num text-[11px] text-muted">
+              <div className="tabular-num text-[11px] text-muted mt-0.5 whitespace-nowrap">
                 Mediana {fmtDec(quar.notaMediana)} · n={fmtInt(quar.totalValid)}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Distribution Overlay */}
-          <div className="lg:col-span-7 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+          <div className="lg:col-span-7 space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-primary">
-                Distribuição de Notas Gerais (NT_GER · 0 a 100)
+                Distribuição de Notas Gerais (<span className="font-mono-code">NT_GER</span> · 0 a
+                100)
               </span>
-              <span className="font-mono-num text-[11px] text-muted">
-                Corte de proficiência: 60,0
+              <span className="tabular-num text-[11px] text-muted whitespace-nowrap">
+                Corte de proficiência:&nbsp;60,0
               </span>
             </div>
             <ChartCanvas
@@ -619,7 +622,7 @@ export function AnalyticsView({
                         labels: {
                           color: cssVar('--ink-secondary'),
                           boxWidth: 10,
-                          font: { family: 'JetBrains Mono', size: 11 },
+                          font: { family: CHART_FONT, size: 11 },
                         },
                       },
                       tooltip: {
@@ -635,7 +638,7 @@ export function AnalyticsView({
                         ticks: {
                           color: cssVar('--ink-secondary'),
                           maxRotation: 45,
-                          font: { family: 'JetBrains Mono', size: 10 },
+                          font: { family: CHART_FONT, size: 10 },
                         },
                       },
                       y: {
@@ -643,7 +646,7 @@ export function AnalyticsView({
                         grid: { color: cssVar('--border-hairline') },
                         ticks: {
                           color: cssVar('--ink-secondary'),
-                          font: { family: 'JetBrains Mono', size: 11 },
+                          font: { family: CHART_FONT, size: 11 },
                           callback: (v) => `${v}%`,
                         },
                       },
@@ -655,37 +658,37 @@ export function AnalyticsView({
           </div>
 
           {/* Breakdown by category */}
-          <div className="lg:col-span-5 space-y-2">
+          <div className="lg:col-span-5 space-y-3 min-w-0">
             <div className="text-xs font-semibold text-primary">
-              Nota Média e % ≥ 60 por Categoria (2026)
+              Nota Média e %&nbsp;≥&nbsp;60 por Categoria (2026)
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="hairline-b text-[10px] font-mono-num uppercase text-muted">
-                    <th className="py-2 pr-2">Categoria</th>
-                    <th className="py-2 px-2 text-right">Concl.</th>
-                    <th className="py-2 pl-2 text-right">Quart.</th>
+                  <tr className="hairline-b text-[11px] font-semibold text-muted">
+                    <th className="py-2.5 pr-2">Categoria</th>
+                    <th className="py-2.5 px-2 text-right whitespace-nowrap">Concl.</th>
+                    <th className="py-2.5 pl-2 text-right whitespace-nowrap">Quart.</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--border-hairline)' }}>
                   {quar.byCategoria.map((row) => (
                     <tr key={row.categoria}>
-                      <td className="py-2 pr-2 text-primary font-medium">{row.categoria}</td>
-                      <td className="py-2 px-2 text-right font-mono-num">
+                      <td className="py-2.5 pr-2 text-primary font-medium">{row.categoria}</td>
+                      <td className="py-2.5 px-2 text-right tabular-num whitespace-nowrap">
                         <span style={{ color: 'var(--accent-ink)' }} className="font-semibold">
                           {fmtDec(row.concluintesMedia)}
                         </span>
-                        <span className="text-[10px] text-muted block">
-                          {fmtPct(row.concluintesPct60)} ≥60
+                        <span className="text-[11px] text-muted block">
+                          {fmtPct(row.concluintesPct60)}&nbsp;≥&nbsp;60
                         </span>
                       </td>
-                      <td className="py-2 pl-2 text-right font-mono-num">
+                      <td className="py-2.5 pl-2 text-right tabular-num whitespace-nowrap">
                         <span className="text-primary font-medium">
                           {fmtDec(row.quartanistasMedia)}
                         </span>
-                        <span className="text-[10px] text-muted block">
-                          {fmtPct(row.quartanistasPct60)} ≥60
+                        <span className="text-[11px] text-muted block">
+                          {fmtPct(row.quartanistasPct60)}&nbsp;≥&nbsp;60
                         </span>
                       </td>
                     </tr>

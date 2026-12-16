@@ -12,6 +12,9 @@ interface EvolutionViewProps {
   onOpenDrawer: (coCurso: string) => void;
 }
 
+const CHART_FONT =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif';
+
 export function EvolutionView({
   courses,
   analytics,
@@ -91,7 +94,6 @@ export function EvolutionView({
       const y = c.delta25to26.pp;
       const cd = c.delta25to26.conceitoDiff;
       if (x === null || y === null || cd === null) continue;
-      // Clip extreme outlier x > 180% to keep scatter legible, or plot all
       const pt = { x, y, c };
       if (cd > 0) subiu.push(pt);
       else if (cd === 0) manteve.push(pt);
@@ -103,18 +105,16 @@ export function EvolutionView({
   const { matrix, summary, pairedTotal } = analytics.transitionMatrix;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-3xl space-y-1">
-          <p
-            className="font-mono-num text-[11px] uppercase tracking-wider"
-            style={{ color: 'var(--accent-ink)' }}
-          >
-            Série Longitudinal · 328 cursos pareados por CO_CURSO
+        <div className="max-w-3xl space-y-1.5 min-w-0">
+          <p className="text-xs font-semibold" style={{ color: 'var(--accent-ink)' }}>
+            Série Longitudinal · 328 cursos pareados por{' '}
+            <span className="font-mono-code">CO_CURSO</span>
           </p>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
-            Evolução 2025 → 2026 e Efeito do Tamanho de Turma
+          <h1 className="heading-apple text-2xl sm:text-3xl text-primary">
+            Evolução 2025&nbsp;→&nbsp;2026 e Efeito do Tamanho de Turma
           </h1>
           <p className="text-sm text-secondary leading-relaxed">
             Como os cursos de Medicina mudaram entre a primeira e a segunda edição do ENAMED — e
@@ -123,12 +123,12 @@ export function EvolutionView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 surface rounded-[8px] px-3 py-2">
+        <div className="inline-flex items-center gap-2.5 surface rounded-[12px] px-3.5 py-2 max-w-full">
           <label
             htmlFor="minPairNRange"
-            className="text-[11px] font-mono-num uppercase text-muted whitespace-nowrap"
+            className="text-xs font-medium text-secondary whitespace-nowrap shrink-0"
           >
-            Mín. avaliados (25 &amp; 26):
+            Mín. avaliados (25&nbsp;&amp;&nbsp;26):
           </label>
           <input
             id="minPairNRange"
@@ -140,22 +140,24 @@ export function EvolutionView({
             onChange={(e) => setMinPairN(Number(e.target.value))}
             className="w-24 ds-range cursor-pointer"
           />
-          <span className="font-mono-num text-xs font-semibold w-7 text-right">{minPairN}</span>
+          <span className="tabular-num text-xs font-semibold min-w-[2ch] text-right text-primary">
+            {minPairN}
+          </span>
         </div>
       </div>
 
       {/* Movers Side-by-Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <MoversCard
-          title="Maiores Altas (2025 → 2026)"
-          subtitle={`Top 10 avanços em pontos percentuais · n ≥ ${minPairN} nos dois anos`}
+          title={'Maiores Altas (2025\u00A0→\u00A02026)'}
+          subtitle={`Top 10 avanços em pontos percentuais · n\u00A0≥\u00A0${minPairN} nos dois anos`}
           icon="up"
           items={topClimbers}
           onOpenDrawer={onOpenDrawer}
         />
         <MoversCard
-          title="Maiores Quedas (2025 → 2026)"
-          subtitle={`Top 10 recuos em pontos percentuais · n ≥ ${minPairN} nos dois anos`}
+          title={'Maiores Quedas (2025\u00A0→\u00A02026)'}
+          subtitle={`Top 10 recuos em pontos percentuais · n\u00A0≥\u00A0${minPairN} nos dois anos`}
           icon="down"
           items={topDrops}
           onOpenDrawer={onOpenDrawer}
@@ -163,25 +165,25 @@ export function EvolutionView({
       </div>
 
       {/* Transition Matrix + Cohort Shrinkage Scatter */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         {/* 5x5 Matrix */}
-        <div className="lg:col-span-5 surface rounded-[10px] p-5 space-y-4">
-          <div>
-            <h2 className="text-sm font-semibold text-primary">
-              Matriz de Transição de Conceitos MEC (25 → 26)
+        <div className="lg:col-span-5 surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="min-w-0">
+            <h2 className="heading-apple text-[15px] text-primary">
+              Matriz de Transição de Conceitos MEC (25&nbsp;→&nbsp;26)
             </h2>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="text-xs text-muted mt-1">
               {pairedTotal} cursos com conceito nas duas edições · clique em uma célula para listar
             </p>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-center font-mono-num text-xs">
+            <table className="w-full border-collapse text-center tabular-num text-xs">
               <thead>
                 <tr className="text-[11px] text-muted">
-                  <th className="p-1.5 text-left font-normal">25 \ 26</th>
+                  <th className="p-1.5 text-left font-medium whitespace-nowrap">25 \ 26</th>
                   {[1, 2, 3, 4, 5].map((c6) => (
-                    <th key={c6} className="p-1.5 font-semibold">
+                    <th key={c6} className="p-1.5 font-semibold whitespace-nowrap">
                       C{c6}
                     </th>
                   ))}
@@ -192,7 +194,9 @@ export function EvolutionView({
                   const c25 = i + 1;
                   return (
                     <tr key={c25}>
-                      <td className="p-1.5 text-left font-semibold text-muted">C{c25}</td>
+                      <td className="p-1.5 text-left font-semibold text-muted whitespace-nowrap">
+                        C{c25}
+                      </td>
                       {row.map((val, j) => {
                         const c26 = j + 1;
                         const isDiag = c25 === c26;
@@ -227,7 +231,7 @@ export function EvolutionView({
                                     : { c25, c26 },
                                 )
                               }
-                              className={`w-full py-2 rounded-[5px] font-semibold transition-all ${
+                              className={`tactile w-full py-2.5 rounded-[10px] font-semibold tabular-num ${
                                 val > 0 ? 'cursor-pointer hover:opacity-85' : 'opacity-45 cursor-default'
                               }`}
                               style={{
@@ -251,72 +255,82 @@ export function EvolutionView({
             </table>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="surface-subtle rounded-[6px] p-2.5">
-              <div className="text-[10px] font-mono-num uppercase text-muted">Subiram</div>
+          <div className="grid grid-cols-3 gap-2.5 pt-1 text-center">
+            <div className="surface-subtle rounded-[12px] p-3 min-w-0">
+              <div className="text-[11px] font-medium text-muted">Subiram</div>
               <div
-                className="font-mono-num text-base font-semibold mt-0.5"
+                className="kpi-num text-lg mt-1"
                 style={{ color: 'var(--delta-up-fg)' }}
               >
-                {summary.subiu.count} ({fmtPct(summary.subiu.pct)})
+                {summary.subiu.count}
               </div>
-              <div className="font-mono-num text-[10px] text-muted mt-0.5">
-                med. Δn: {fmtDeltaPct(summary.subiu.medianDeltaNPct)}
+              <div className="tabular-num text-[11px] font-medium text-secondary">
+                {fmtPct(summary.subiu.pct)}
               </div>
-            </div>
-            <div className="surface-subtle rounded-[6px] p-2.5">
-              <div className="text-[10px] font-mono-num uppercase text-muted">Mantiveram</div>
-              <div className="font-mono-num text-base font-semibold text-primary mt-0.5">
-                {summary.manteve.count} ({fmtPct(summary.manteve.pct)})
-              </div>
-              <div className="font-mono-num text-[10px] text-muted mt-0.5">
-                med. Δn: {fmtDeltaPct(summary.manteve.medianDeltaNPct)}
+              <div className="tabular-num text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                Δn&nbsp;{fmtDeltaPct(summary.subiu.medianDeltaNPct)}
               </div>
             </div>
-            <div className="surface-subtle rounded-[6px] p-2.5">
-              <div className="text-[10px] font-mono-num uppercase text-muted">Caíram</div>
+            <div className="surface-subtle rounded-[12px] p-3 min-w-0">
+              <div className="text-[11px] font-medium text-muted">Mantiveram</div>
+              <div className="kpi-num text-lg text-primary mt-1">
+                {summary.manteve.count}
+              </div>
+              <div className="tabular-num text-[11px] font-medium text-secondary">
+                {fmtPct(summary.manteve.pct)}
+              </div>
+              <div className="tabular-num text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                Δn&nbsp;{fmtDeltaPct(summary.manteve.medianDeltaNPct)}
+              </div>
+            </div>
+            <div className="surface-subtle rounded-[12px] p-3 min-w-0">
+              <div className="text-[11px] font-medium text-muted">Caíram</div>
               <div
-                className="font-mono-num text-base font-semibold mt-0.5"
+                className="kpi-num text-lg mt-1"
                 style={{ color: 'var(--delta-down-fg)' }}
               >
-                {summary.caiu.count} ({fmtPct(summary.caiu.pct)})
+                {summary.caiu.count}
               </div>
-              <div className="font-mono-num text-[10px] text-muted mt-0.5">
-                med. Δn: {fmtDeltaPct(summary.caiu.medianDeltaNPct)}
+              <div className="tabular-num text-[11px] font-medium text-secondary">
+                {fmtPct(summary.caiu.pct)}
+              </div>
+              <div className="tabular-num text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                Δn&nbsp;{fmtDeltaPct(summary.caiu.medianDeltaNPct)}
               </div>
             </div>
           </div>
         </div>
 
         {/* Scatter: Δn% vs Δpp */}
-        <div className="lg:col-span-7 surface rounded-[10px] p-5 space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
-                Variação de Turma (Δn%) × Variação de Proficiência (Δ pp)
+        <div className="lg:col-span-7 surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
+                Variação de Turma (Δn%) × Variação de Proficiência (Δ&nbsp;pp)
               </h2>
-              <p className="text-xs text-muted mt-0.5">
-                Cada ponto é um curso (2025 → 2026) · clique em qualquer ponto para abrir o Raio-X
+              <p className="text-xs text-muted mt-1">
+                Cada ponto é um curso (2025&nbsp;→&nbsp;2026) · clique em qualquer ponto para abrir
+                o Raio-X
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-mono-num">
-              <span className="inline-flex items-center gap-1 text-secondary">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-secondary">
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: 'var(--c5-bar)' }}
                 />
                 Subiu
               </span>
-              <span className="inline-flex items-center gap-1 text-secondary">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-secondary">
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: 'var(--ink-muted)' }}
                 />
                 Manteve
               </span>
-              <span className="inline-flex items-center gap-1 text-secondary">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-secondary">
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: 'var(--c1-bar)' }}
                 />
                 Caiu
@@ -398,12 +412,12 @@ export function EvolutionView({
                       display: true,
                       text: 'Variação de concluintes avaliados (Δn %)',
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'Inter', size: 11 },
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
                     },
                     grid: { color: cssVar('--border-hairline') },
                     ticks: {
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'JetBrains Mono', size: 11 },
+                      font: { family: CHART_FONT, size: 11 },
                       callback: (v) => `${v}%`,
                     },
                   },
@@ -412,12 +426,12 @@ export function EvolutionView({
                       display: true,
                       text: 'Variação de proficiência (Δ pp)',
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'Inter', size: 11 },
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
                     },
                     grid: { color: cssVar('--border-hairline') },
                     ticks: {
                       color: cssVar('--ink-secondary'),
-                      font: { family: 'JetBrains Mono', size: 11 },
+                      font: { family: CHART_FONT, size: 11 },
                       callback: (v) => `${Number(v) > 0 ? '+' : ''}${v} pp`,
                     },
                   },
@@ -426,19 +440,19 @@ export function EvolutionView({
             })}
           />
 
-          <div className="surface-subtle rounded-[6px] px-3 py-2 text-[11px] text-secondary flex items-start gap-2">
-            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-muted" />
-            <span>
+          <div className="surface-subtle rounded-[12px] px-3.5 py-2.5 text-xs text-secondary flex items-start gap-2.5 leading-relaxed">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-muted" />
+            <span className="min-w-0">
               Cursos que subiram de Conceito MEC tiveram redução mediana de{' '}
-              <strong className="font-mono-num text-primary">
+              <strong className="tabular-num font-semibold text-primary">
                 {fmtDeltaPct(summary.subiu.medianDeltaNPct)}
               </strong>{' '}
               no total de avaliados, contra{' '}
-              <strong className="font-mono-num text-primary">
+              <strong className="tabular-num font-semibold text-primary">
                 {fmtDeltaPct(summary.caiu.medianDeltaNPct)}
               </strong>{' '}
-              nos que caíram — indicando que a variação de coorte entre edições deve ser lida
-              junto ao delta de nota.
+              nos que caíram — indicando que a variação de coorte entre edições deve ser lida junto
+              ao delta de nota.
             </span>
           </div>
         </div>
@@ -446,38 +460,39 @@ export function EvolutionView({
 
       {/* Selected Matrix Cell Drilldown */}
       {selectedCell && (
-        <div className="surface rounded-[10px] p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 hairline-b pb-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold">
-                Cursos na transição Conceito {selectedCell.c25} → Conceito {selectedCell.c26}
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 hairline-b pb-3.5">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <span className="heading-apple text-[15px] text-primary">
+                Cursos na transição Conceito {selectedCell.c25}&nbsp;→&nbsp;Conceito{' '}
+                {selectedCell.c26}
               </span>
-              <span className="font-mono-num text-xs px-2 py-0.5 rounded surface-subtle text-secondary">
-                {cellCourses.length} cursos
+              <span className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-xs font-medium px-2.5 py-0.5 rounded-full surface-subtle text-secondary">
+                {cellCourses.length}&nbsp;cursos
               </span>
             </div>
             <button
               type="button"
               onClick={() => setSelectedCell(null)}
-              className="text-xs text-muted hover:text-primary underline cursor-pointer"
+              className="tactile text-xs font-medium text-muted hover:text-primary underline cursor-pointer whitespace-nowrap shrink-0"
             >
               Fechar lista
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto">
             {cellCourses.map((c) => (
               <button
                 key={c.coCurso}
                 type="button"
                 onClick={() => onOpenDrawer(c.coCurso)}
-                className="surface-subtle rounded-[6px] p-2.5 text-left hover:bg-[var(--bg-hover)] cursor-pointer transition-colors"
+                className="tactile-card surface-subtle rounded-[12px] p-3 text-left hover:bg-[var(--bg-hover)] cursor-pointer min-w-0"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-xs text-primary truncate">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="font-semibold text-xs text-primary truncate min-w-0">
                     {c.sigla} · {c.municipio} ({c.uf})
                   </span>
                   <span
-                    className="font-mono-num text-[11px] font-semibold shrink-0"
+                    className="tabular-num text-[11px] font-semibold whitespace-nowrap shrink-0"
                     style={{
                       color:
                         (c.delta25to26.pp ?? 0) >= 0
@@ -488,9 +503,10 @@ export function EvolutionView({
                     {fmtDeltaPp(c.delta25to26.pp)}
                   </span>
                 </div>
-                <div className="font-mono-num text-[11px] text-muted mt-1">
-                  25: {fmtPct(c.edicoes['2025']?.pctProficiencia)} (n={c.edicoes['2025']?.avaliados}) →
-                  26: {fmtPct(c.edicoes['2026']?.pctProficiencia)} (n={c.edicoes['2026']?.avaliados})
+                <div className="tabular-num text-[11px] text-muted mt-1 truncate">
+                  25: {fmtPct(c.edicoes['2025']?.pctProficiencia)} (n={c.edicoes['2025']?.avaliados})
+                  &nbsp;→&nbsp;26: {fmtPct(c.edicoes['2026']?.pctProficiencia)} (n=
+                  {c.edicoes['2026']?.avaliados})
                 </div>
               </button>
             ))}
@@ -499,17 +515,20 @@ export function EvolutionView({
       )}
 
       {/* Newcomers & Missing in 2026 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="surface rounded-[10px] p-5 space-y-3">
-          <div>
-            <h3 className="text-sm font-semibold">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="min-w-0">
+            <h3 className="heading-apple text-[15px] text-primary">
               Estreantes com Conceito em 2026 ({newcomers2026.length})
             </h3>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="text-xs text-muted mt-1">
               Cursos que receberam conceito em 2026 e não constavam com conceito em 2025
             </p>
           </div>
-          <div className="divide-y max-h-64 overflow-y-auto" style={{ borderColor: 'var(--border-hairline)' }}>
+          <div
+            className="divide-y max-h-64 overflow-y-auto"
+            style={{ borderColor: 'var(--border-hairline)' }}
+          >
             {newcomers2026.map((c) => {
               const e26 = c.edicoes['2026']!;
               return (
@@ -517,7 +536,7 @@ export function EvolutionView({
                   key={c.coCurso}
                   type="button"
                   onClick={() => onOpenDrawer(c.coCurso)}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-subtle)] px-1 rounded cursor-pointer"
+                  className="tactile w-full py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-[var(--bg-subtle)] px-2 rounded-[10px] cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-primary truncate">
@@ -526,7 +545,7 @@ export function EvolutionView({
                     <div className="text-[11px] text-muted truncate">{c.categoria}</div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono-num text-xs text-secondary">
+                    <span className="tabular-num text-xs text-secondary whitespace-nowrap">
                       {fmtPct(e26.pctProficiencia)} (n={fmtInt(e26.avaliados)})
                     </span>
                     <ConceptBadge conceito={e26.conceitoMec} compact />
@@ -537,16 +556,20 @@ export function EvolutionView({
           </div>
         </div>
 
-        <div className="surface rounded-[10px] p-5 space-y-3">
-          <div>
-            <h3 className="text-sm font-semibold">
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="min-w-0">
+            <h3 className="heading-apple text-[15px] text-primary">
               Avaliados em 2025 sem Conceito em 2026 ({exited2026.length})
             </h3>
-            <p className="text-xs text-muted mt-0.5">
-              Cursos que passaram a Sem Conceito (SC) por &lt; 4 participantes ou não constam em 2026
+            <p className="text-xs text-muted mt-1">
+              Cursos que passaram a Sem Conceito (SC) por &lt;&nbsp;4 participantes ou não constam
+              em 2026
             </p>
           </div>
-          <div className="divide-y max-h-64 overflow-y-auto" style={{ borderColor: 'var(--border-hairline)' }}>
+          <div
+            className="divide-y max-h-64 overflow-y-auto"
+            style={{ borderColor: 'var(--border-hairline)' }}
+          >
             {exited2026.map((c) => {
               const e25 = c.edicoes['2025']!;
               const e26 = c.edicoes['2026'];
@@ -555,21 +578,21 @@ export function EvolutionView({
                   key={c.coCurso}
                   type="button"
                   onClick={() => onOpenDrawer(c.coCurso)}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-subtle)] px-1 rounded cursor-pointer"
+                  className="tactile w-full py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-[var(--bg-subtle)] px-2 rounded-[10px] cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-primary truncate">
                       {c.sigla} · {c.municipio} ({c.uf})
                     </div>
-                    <div className="text-[11px] text-muted truncate">
+                    <div className="tabular-num text-[11px] text-muted truncate">
                       2025: {fmtPct(e25.pctProficiencia)} (n={fmtInt(e25.avaliados)})
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <ConceptBadge conceito={e25.conceitoMec} compact />
                     <span className="text-xs text-muted">→</span>
-                    <span className="badge-sc font-mono-num text-[11px] px-2 py-0.5 rounded">
-                      {e26 ? e26.statusConceito : 'Ausente 26'}
+                    <span className="badge-sc tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                      {e26 ? e26.statusConceito : 'Ausente\u00A026'}
                     </span>
                   </div>
                 </button>
@@ -596,18 +619,21 @@ function MoversCard({
   onOpenDrawer: (coCurso: string) => void;
 }) {
   return (
-    <div className="surface rounded-[10px] overflow-hidden">
-      <div className="p-4 sm:p-5 hairline-b flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-primary flex items-center gap-1.5">
+    <div className="surface rounded-[20px] overflow-hidden min-w-0">
+      <div className="p-5 sm:p-6 hairline-b flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="heading-apple text-[15px] text-primary flex items-center gap-1.5">
             {icon === 'up' ? (
-              <ArrowUpRight className="w-4 h-4" style={{ color: 'var(--delta-up-fg)' }} />
+              <ArrowUpRight className="w-4 h-4 shrink-0" style={{ color: 'var(--delta-up-fg)' }} />
             ) : (
-              <ArrowDownRight className="w-4 h-4" style={{ color: 'var(--delta-down-fg)' }} />
+              <ArrowDownRight
+                className="w-4 h-4 shrink-0"
+                style={{ color: 'var(--delta-down-fg)' }}
+              />
             )}
-            {title}
+            <span className="truncate">{title}</span>
           </h2>
-          <p className="text-xs text-muted mt-0.5">{subtitle}</p>
+          <p className="text-xs text-muted mt-1">{subtitle}</p>
         </div>
       </div>
 
@@ -627,27 +653,29 @@ function MoversCard({
                 key={c.coCurso}
                 type="button"
                 onClick={() => onOpenDrawer(c.coCurso)}
-                className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-subtle)] cursor-pointer transition-colors"
+                className="tactile w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="font-mono-num text-xs text-muted w-5 shrink-0">{idx + 1}.</span>
+                  <span className="tabular-num text-xs font-medium text-muted min-w-[20px] shrink-0">
+                    {idx + 1}.
+                  </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-primary truncate">
                       {c.sigla} · {c.municipio} ({c.uf})
                     </div>
-                    <div className="font-mono-num text-[11px] text-muted mt-0.5">
-                      {fmtPct(e25.pctProficiencia)} → {fmtPct(e26.pctProficiencia)} · n:{' '}
-                      {e25.avaliados} → {e26.avaliados} ({fmtDeltaPct(d.nDiffPct)})
+                    <div className="tabular-num text-[11px] text-muted mt-0.5 truncate">
+                      {fmtPct(e25.pctProficiencia)}&nbsp;→&nbsp;{fmtPct(e26.pctProficiencia)} · n:{' '}
+                      {e25.avaliados}→{e26.avaliados} ({fmtDeltaPct(d.nDiffPct)})
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-num text-[11px] text-muted hidden sm:inline">
+                  <span className="tabular-num text-[11px] text-muted hidden sm:inline whitespace-nowrap">
                     C{e25.conceitoMec}→C{e26.conceitoMec}
                   </span>
                   <span
-                    className="font-mono-num text-xs font-semibold px-2 py-0.5 rounded"
+                    className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full"
                     style={{
                       backgroundColor: isUp ? 'var(--delta-up-bg)' : 'var(--delta-down-bg)',
                       color: isUp ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',

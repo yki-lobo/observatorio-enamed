@@ -56,7 +56,7 @@ export function MapStatesView({
       });
   }, [states, yr, method, regionFilter, minCourses]);
 
-  // Quantile/semantic thresholds for sequential Teal scale
+  // Quantile/semantic thresholds for sequential Blue scale
   const getFillVar = (uf: string): string => {
     const s = stateByUf[uf];
     if (!s) return 'var(--map-s0)';
@@ -84,74 +84,71 @@ export function MapStatesView({
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header + Controls */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl space-y-1">
-          <p
-            className="font-mono-num text-[11px] uppercase tracking-wider"
-            style={{ color: 'var(--accent-ink)' }}
-          >
+        <div className="max-w-2xl space-y-1.5 min-w-0">
+          <p className="text-xs font-semibold" style={{ color: 'var(--accent-ink)' }}>
             Distribuição Territorial · 27 Unidades Federativas
           </p>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight">
-            Mapa &amp; Ranking por Estado ({isCompare ? '2026 vs. 2025' : yr})
+          <h1 className="heading-apple text-2xl sm:text-3xl text-primary">
+            Mapa &amp; Ranking por Estado ({isCompare ? '2026\u00A0vs.\u00A02025' : yr})
           </h1>
-          <p className="text-sm text-secondary">
+          <p className="text-sm text-secondary leading-relaxed">
             Explore a proficiência médica por UF com alternância explícita entre média ponderada
             por concluinte e média simples por curso.
           </p>
         </div>
 
-        <div className="seg-group" role="group" aria-label="Metodologia de média por estado">
+        <div className="seg-group shrink-0" role="group" aria-label="Metodologia de média por estado">
           <button
             type="button"
             onClick={() => setMethod('weighted')}
             className={`seg-btn ${method === 'weighted' ? 'active' : ''}`}
           >
-            Ponderada (Concluintes)
+            Ponderada
           </button>
           <button
             type="button"
             onClick={() => setMethod('simple')}
             className={`seg-btn ${method === 'simple' ? 'active' : ''}`}
           >
-            Simples (Cursos)
+            Simples
           </button>
         </div>
       </div>
 
-      {/* Explicit Methodology Note (Guardrail 03) */}
-      <div className="surface-subtle rounded-[8px] px-3.5 py-2.5 text-xs text-secondary">
+      {/* Explicit Methodology Note */}
+      <div className="surface-subtle rounded-[16px] px-4 sm:px-5 py-3.5 text-xs text-secondary leading-relaxed">
         {method === 'weighted' ? (
           <>
             <strong className="text-primary">Ponderada por concluinte:</strong> soma todos os
             concluintes proficientes da UF dividida por todos os concluintes avaliados na UF (evita
             que um curso de 20 alunos tenha o mesmo peso que um de 180). Média Brasil:{' '}
-            <span className="font-mono-num font-semibold text-primary">{fmtPct(natAvg)}</span>.
+            <span className="tabular-num font-semibold text-primary">{fmtPct(natAvg)}</span>.
           </>
         ) : (
           <>
             <strong className="text-primary">Simples por curso:</strong> média aritmética das
             porcentagens de cada curso avaliado na UF. Útil para avaliar a instituição típica, porém
             mais sensível a turmas pequenas. Média Brasil:{' '}
-            <span className="font-mono-num font-semibold text-primary">{fmtPct(natAvg)}</span>.
+            <span className="tabular-num font-semibold text-primary">{fmtPct(natAvg)}</span>.
           </>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Left: SVG Choropleth Map */}
-        <div className="lg:col-span-5 surface rounded-[10px] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-primary">Mapa do Brasil (UF)</h2>
-            <div className="flex flex-wrap gap-1">
+        <div className="lg:col-span-5 surface rounded-[20px] p-5 sm:p-6 space-y-5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 className="heading-apple text-[15px] text-primary">Mapa do Brasil (UF)</h2>
+            <div className="flex flex-wrap gap-1.5">
               {(['all', 'N', 'NE', 'CO', 'SE', 'S'] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRegionFilter(r)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-mono-num cursor-pointer border transition-colors ${
+                  className={`tactile inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-medium cursor-pointer border ${
                     regionFilter === r
                       ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-ink)] font-semibold'
                       : 'border-[var(--border-hairline)] text-muted hover:text-primary'
@@ -171,8 +168,7 @@ export function MapStatesView({
               aria-label="Mapa coroplético do Brasil por proficiência no ENAMED"
             >
               {BRAZIL_UF_SHAPES.map((shape) => {
-                const isActive =
-                  hoveredUf === shape.uf || selectedUf === shape.uf;
+                const isActive = hoveredUf === shape.uf || selectedUf === shape.uf;
                 const s = stateByUf[shape.uf];
                 const inReg = regionFilter === 'all' || s?.regiao === regionFilter;
                 return (
@@ -218,7 +214,7 @@ export function MapStatesView({
                         y={shape.labelY - 7}
                         width={20}
                         height={14}
-                        rx={3}
+                        rx={4}
                         fill="var(--bg-surface)"
                         stroke="var(--border-strong)"
                         strokeWidth={0.6}
@@ -230,7 +226,7 @@ export function MapStatesView({
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize="9.5"
-                      fontFamily="'JetBrains Mono', monospace"
+                      fontFamily='-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif'
                       fontWeight="600"
                       fill={
                         shape.leaderTo
@@ -250,7 +246,7 @@ export function MapStatesView({
 
           {/* Monochromatic Scale Legend */}
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1 h-2 rounded overflow-hidden">
+            <div className="flex items-center gap-1 h-2 rounded-full overflow-hidden">
               {['--map-s1', '--map-s2', '--map-s3', '--map-s4', '--map-s5'].map((v) => (
                 <div
                   key={v}
@@ -259,82 +255,82 @@ export function MapStatesView({
                 />
               ))}
             </div>
-            <div className="flex justify-between font-mono-num text-[10px] text-muted">
-              <span>&lt;58%</span>
-              <span>58–66%</span>
-              <span>67–74%</span>
-              <span>75–81%</span>
-              <span>≥82%</span>
+            <div className="flex justify-between tabular-num text-[10px] text-muted">
+              <span className="whitespace-nowrap">&lt;&nbsp;58%</span>
+              <span className="whitespace-nowrap">58–66%</span>
+              <span className="whitespace-nowrap">67–74%</span>
+              <span className="whitespace-nowrap">75–81%</span>
+              <span className="whitespace-nowrap">≥&nbsp;82%</span>
             </div>
           </div>
 
           {/* Hover / Selected UF Detail Card */}
           {inspectState ? (
-            <div className="surface-subtle rounded-[8px] p-3.5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div>
+            <div className="surface-subtle rounded-[14px] p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="min-w-0">
                   <span className="font-semibold text-sm text-primary">
                     {inspectState.ufNome} ({inspectState.uf})
                   </span>
-                  <span className="font-mono-num text-[11px] text-muted ml-2">
+                  <span className="text-xs text-muted ml-2">
                     {REGION_LABELS[inspectState.regiao]}
                   </span>
                 </div>
                 <span
-                  className="font-mono-num text-base font-semibold"
+                  className="kpi-num text-lg whitespace-nowrap shrink-0"
                   style={{ color: 'var(--accent-ink)' }}
                 >
                   {fmtPct(inspectVal)}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-secondary">
+              <div className="flex flex-wrap items-center justify-between gap-2 tabular-num text-xs text-secondary">
                 <span>
-                  {inspectState[yr].cursosAvaliados} cursos · {fmtInt(inspectState[yr].avaliados)}{' '}
-                  avaliados
+                  {inspectState[yr].cursosAvaliados}&nbsp;cursos ·{' '}
+                  {fmtInt(inspectState[yr].avaliados)}&nbsp;avaliados
                 </span>
                 {isCompare && inspectDelta !== null && (
                   <span
+                    className="font-semibold whitespace-nowrap"
                     style={{
                       color:
                         inspectDelta >= 0 ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',
                     }}
                   >
-                    25→26: {fmtDeltaPp(inspectDelta)}
+                    25→26:&nbsp;{fmtDeltaPp(inspectDelta)}
                   </span>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => onSelectUfInRanking(inspectState.uf)}
-                className="w-full py-1.5 px-3 rounded-[6px] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-90"
-                style={{ backgroundColor: 'var(--accent-primary)', color: '#FFFFFF' }}
+                className="btn-apple-primary w-full py-2 px-3.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <span>Ver cursos de {inspectState.uf} no Ranking</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           ) : (
-            <div className="surface-subtle rounded-[8px] p-3 text-xs text-muted text-center">
+            <div className="surface-subtle rounded-[14px] p-3.5 text-xs text-muted text-center">
               Passe o cursor ou clique em um estado no mapa para detalhar ou filtrar o Ranking.
             </div>
           )}
         </div>
 
         {/* Right: State Ranking Table */}
-        <div className="lg:col-span-7 surface rounded-[10px] overflow-hidden">
-          <div className="p-4 hairline-b flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
-                Ranking Estadual ({sortedStates.length} UFs)
+        <div className="lg:col-span-7 surface rounded-[20px] overflow-hidden min-w-0">
+          <div className="p-5 sm:p-6 hairline-b flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
+                Ranking Estadual ({sortedStates.length}&nbsp;UFs)
               </h2>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="text-xs text-muted mt-1">
                 Clique em qualquer linha para abrir os cursos do estado no Ranking
               </p>
             </div>
-            <div className="flex items-center gap-2 surface-subtle px-2.5 py-1 rounded-[6px]">
+            <div className="inline-flex items-center gap-2 surface-subtle px-3 py-1.5 rounded-[12px] shrink-0">
               <label
                 htmlFor="minUfCourses"
-                className="text-[11px] font-mono-num text-muted whitespace-nowrap"
+                className="text-xs font-medium text-secondary whitespace-nowrap"
               >
                 Mín. cursos:
               </label>
@@ -347,7 +343,7 @@ export function MapStatesView({
                 onChange={(e) => setMinCourses(Number(e.target.value))}
                 className="w-20 ds-range cursor-pointer"
               />
-              <span className="font-mono-num text-xs font-semibold w-5 text-right">
+              <span className="tabular-num text-xs font-semibold min-w-[2ch] text-right text-primary">
                 {minCourses}
               </span>
             </div>
@@ -356,14 +352,18 @@ export function MapStatesView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="hairline-b surface-subtle text-[11px] font-mono-num uppercase tracking-wider text-muted">
-                  <th className="py-2.5 pl-4 pr-2 w-10">#</th>
-                  <th className="py-2.5 px-2">UF</th>
-                  <th className="py-2.5 px-3">Proficiência</th>
-                  {isCompare && <th className="py-2.5 px-2 text-right">Δ 25→26</th>}
-                  <th className="py-2.5 px-2 text-right">Cursos</th>
-                  <th className="py-2.5 px-2 text-right hidden sm:table-cell">Avaliados</th>
-                  <th className="py-2.5 pl-2 pr-4 text-right">vs. Brasil</th>
+                <tr className="hairline-b surface-subtle text-[11px] font-semibold text-muted">
+                  <th className="py-3 pl-5 pr-2 whitespace-nowrap">#</th>
+                  <th className="py-3 px-2.5 whitespace-nowrap">UF</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Proficiência</th>
+                  {isCompare && (
+                    <th className="py-3 px-2.5 text-right whitespace-nowrap">Δ&nbsp;25→26</th>
+                  )}
+                  <th className="py-3 px-2.5 text-right whitespace-nowrap">Cursos</th>
+                  <th className="py-3 px-2.5 text-right hidden sm:table-cell whitespace-nowrap">
+                    Avaliados
+                  </th>
+                  <th className="py-3 pl-2.5 pr-5 text-right whitespace-nowrap">vs.&nbsp;Brasil</th>
                 </tr>
               </thead>
               <tbody className="divide-y text-sm" style={{ borderColor: 'var(--border-hairline)' }}>
@@ -386,24 +386,22 @@ export function MapStatesView({
                         backgroundColor: isSpot ? 'var(--bg-subtle)' : undefined,
                       }}
                     >
-                      <td className="py-2.5 pl-4 pr-2 font-mono-num text-xs text-muted">
+                      <td className="py-3 pl-5 pr-2 tabular-num text-xs text-muted whitespace-nowrap">
                         {idx + 1}º
                       </td>
-                      <td className="py-2.5 px-2">
-                        <div className="font-mono-num text-xs font-semibold text-primary">
-                          {s.uf}
-                        </div>
+                      <td className="py-3 px-2.5 whitespace-nowrap">
+                        <div className="text-xs font-semibold text-primary">{s.uf}</div>
                         <div className="text-[11px] text-muted hidden sm:block">{s.ufNome}</div>
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <span className="font-mono-num text-xs font-semibold w-12">
+                          <span className="tabular-num text-xs font-semibold min-w-[44px] text-primary">
                             {fmtPct(val)}
                           </span>
                           {val !== null && (
                             <div className="bar-track flex-1 min-w-[70px] max-w-[140px] hidden sm:block">
                               <div
-                                className="h-full rounded-[3px]"
+                                className="bar-fill"
                                 style={{
                                   width: `${val}%`,
                                   backgroundColor:
@@ -418,7 +416,7 @@ export function MapStatesView({
                       </td>
                       {isCompare && (
                         <td
-                          className="py-2.5 px-2 text-right font-mono-num text-xs"
+                          className="py-3 px-2.5 text-right tabular-num text-xs font-medium whitespace-nowrap"
                           style={{
                             color:
                               (delta ?? 0) >= 0 ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',
@@ -427,14 +425,14 @@ export function MapStatesView({
                           {fmtDeltaPp(delta)}
                         </td>
                       )}
-                      <td className="py-2.5 px-2 text-right font-mono-num text-xs text-secondary">
+                      <td className="py-3 px-2.5 text-right tabular-num text-xs text-secondary whitespace-nowrap">
                         {st.cursosAvaliados}
                       </td>
-                      <td className="py-2.5 px-2 text-right font-mono-num text-xs text-secondary hidden sm:table-cell">
+                      <td className="py-3 px-2.5 text-right tabular-num text-xs text-secondary hidden sm:table-cell whitespace-nowrap">
                         {fmtInt(st.avaliados)}
                       </td>
                       <td
-                        className="py-2.5 pl-2 pr-4 text-right font-mono-num text-xs"
+                        className="py-3 pl-2.5 pr-5 text-right tabular-num text-xs font-medium whitespace-nowrap"
                         style={{
                           color:
                             (diffNat ?? 0) >= 0 ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',
