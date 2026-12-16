@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Instagram } from 'lucide-react';
 import type { AnalyticsSummary } from '../types/enamed';
 
 interface FooterProps {
@@ -91,6 +91,22 @@ export function Footer({ analytics }: FooterProps) {
               são analisados separadamente e não compõem o Conceito MEC oficial. Painel
               independente sem vínculo institucional com o INEP/MEC.
             </p>
+          </div>
+        </div>
+        <div className="pt-5 hairline-t flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+          <span>Observatório ENAMED · 2025–2026</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>Encontrou algum erro? Reporte pelo Instagram:</span>
+            <a
+              href="https://www.instagram.com/k.lobo._?cnvx=MWoxcG1wcHh4aDltbg=="
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tactile inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 font-medium hover:underline"
+              style={{ color: 'var(--accent-ink)' }}
+            >
+              <Instagram className="w-3.5 h-3.5 shrink-0" />
+              <span>@k.lobo._</span>
+            </a>
           </div>
         </div>
       </div>

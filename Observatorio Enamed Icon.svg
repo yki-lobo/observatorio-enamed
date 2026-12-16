@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Observatório ENAMED">
+  <defs>
+    <!-- Apple System Blue Squircle Gradient -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2298FF" />
+      <stop offset="52%" stop-color="#0071E3" />
+      <stop offset="100%" stop-color="#004EA8" />
+    </linearGradient>
+
+    <!-- Soft top glass sheen -->
+    <radialGradient id="topSheen" cx="50%" cy="10%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Specular inner rim -->
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.50" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
+    </linearGradient>
+
+    <!-- Frosted translucent dome fill -->
+    <linearGradient id="domeGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.12" />
+    </linearGradient>
+
+    <!-- Crisp icon drop shadow for tactile depth -->
+    <filter id="iconShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#002554" flood-opacity="0.28" />
+    </filter>
+
+    <!-- Clip dome interior cleanly -->
+    <clipPath id="domeClip">
+      <path d="M 116 266 A 110 110 0 0 1 336 266 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Apple Squircle Base -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#topSheen)" />
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="url(#rimGrad)" stroke-width="3" />
+
+  <!-- Main Unified Emblem: Observatory Dome + Telescope + Stethoscope -->
+  <g transform="translate(8, 6)" filter="url(#iconShadow)">
+    <!-- 1. Frosted Glass Observatory Dome Fill -->
+    <path d="M 116 266 A 110 110 0 0 1 336 266 Z" fill="url(#domeGlass)" />
+
+    <!-- Subtle meridian arc inside dome for architectural depth -->
+    <path d="M 226 156 A 62 110 0 0 0 178 266" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="10" stroke-linecap="round" clip-path="url(#domeClip)" />
+
+    <!-- 2. Continuous Smooth Observatory Dome Outer Arc -->
+    <path d="M 116 266 A 110 110 0 0 1 336 266" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" />
+
+    <!-- 3. Telescope emerging cleanly along the exact -40 deg normal at (310.3, 195.3) -->
+    <g transform="translate(310.3, 195.3) rotate(-40)">
+      <!-- Telescope barrel anchored cleanly into the dome arc -->
+      <rect x="-14" y="-15" width="52" height="30" rx="6" fill="#FFFFFF" />
+      <!-- Objective lens hood -->
+      <rect x="34" y="-26" width="38" height="52" rx="10" fill="#FFFFFF" />
+      <!-- Clean inner aperture matching the chestpiece cutout -->
+      <rect x="47" y="-12" width="12" height="24" rx="5" fill="#0066CC" />
+    </g>
+
+    <!-- 4. Sleek Observatory Horizon / Cornice Bar -->
+    <line x1="98" y1="266" x2="354" y2="266" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" />
+
+    <!-- 5. Natural Stethoscope Integration underneath the observatory collar -->
+    <!-- Y-junction cradle flowing from dome base -->
+    <path d="M 156 268 C 156 308, 178 326, 206 326 C 234 326, 256 308, 256 268"
+          fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Flowing acoustic U-tube sweeping down and up to the right chestpiece -->
+    <path d="M 206 326 L 206 346 C 206 394, 244 416, 290 416 C 338 416, 372 388, 372 346"
+          fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- 6. Stethoscope Chestpiece (Diaphragm) -->
+    <circle cx="372" cy="316" r="34" fill="#FFFFFF" />
+    <circle cx="372" cy="316" r="19" fill="#0066CC" />
+    <circle cx="372" cy="316" r="9.5" fill="#FFFFFF" />
+  </g>
+</svg>
