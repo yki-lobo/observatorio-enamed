@@ -41,17 +41,13 @@ export function Masthead({
         <div className="py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-3">
           {/* Brand */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 text-xs font-bold tracking-tight"
-              style={{
-                backgroundColor: 'var(--accent-primary)',
-                color: '#FFFFFF',
-                boxShadow:
-                  'inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 113, 227, 0.24)',
-              }}
-            >
-              EN
-            </div>
+            <img
+              src="/icon.svg"
+              alt="Observatório ENAMED"
+              width={36}
+              height={36}
+              className="w-9 h-9 shrink-0 select-none"
+            />
             <div className="flex items-baseline gap-2.5 min-w-0">
               <span className="heading-apple text-[17px] sm:text-[19px] text-primary truncate">
                 Observatório ENAMED
