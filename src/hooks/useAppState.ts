@@ -22,8 +22,11 @@ const DEFAULT_FILTERS: FilterState = {
   cebasOnly: false,
   favOnly: false,
   includeSc: false,
+  shrinkOnly: false,
   minN: 0,
+  minParticipacao: 0,
   sort: 'pct',
+  sortDir: 'desc',
 };
 
 function parseFromUrl(): {
@@ -52,12 +55,21 @@ function parseFromUrl(): {
     sortRaw === 'nota' ||
     sortRaw === 'deltaUp' ||
     sortRaw === 'deltaDown' ||
-    sortRaw === 'avaliados'
+    sortRaw === 'avaliados' ||
+    sortRaw === 'mec' ||
+    sortRaw === 'participacao'
       ? sortRaw
       : 'pct';
 
+  const sortDirRaw = params.get('dir');
+  const sortDir = sortDirRaw === 'asc' ? 'asc' : 'desc';
+
   const minNRaw = Number(params.get('minN'));
   const minN = Number.isFinite(minNRaw) && minNRaw >= 0 ? Math.min(200, minNRaw) : 0;
+
+  const minPartRaw = Number(params.get('minPart'));
+  const minParticipacao =
+    Number.isFinite(minPartRaw) && minPartRaw >= 0 ? Math.min(95, minPartRaw) : 0;
 
   const cmpRaw = params.get('cmp') || '';
   const compareIds = cmpRaw
@@ -80,8 +92,11 @@ function parseFromUrl(): {
       cebasOnly: params.get('cebas') === '1',
       favOnly: params.get('fav') === '1',
       includeSc: params.get('sc') === '1',
+      shrinkOnly: params.get('shrink') === '1',
       minN,
+      minParticipacao,
       sort,
+      sortDir,
     },
     compareIds,
     activeCourseId,
@@ -104,8 +119,11 @@ function serializeToUrl(
   if (filters.cebasOnly) params.set('cebas', '1');
   if (filters.favOnly) params.set('fav', '1');
   if (filters.includeSc) params.set('sc', '1');
+  if (filters.shrinkOnly) params.set('shrink', '1');
   if (filters.minN > 0) params.set('minN', String(filters.minN));
+  if (filters.minParticipacao > 0) params.set('minPart', String(filters.minParticipacao));
   if (filters.sort !== DEFAULT_FILTERS.sort) params.set('sort', filters.sort);
+  if (filters.sortDir !== DEFAULT_FILTERS.sortDir) params.set('dir', filters.sortDir);
   if (compareIds.length > 0) params.set('cmp', compareIds.join(','));
   if (activeCourseId) params.set('curso', activeCourseId);
 
@@ -263,6 +281,13 @@ export function useAppState() {
     [],
   );
 
+  const applyFilterPatch = useCallback((patch: Partial<FilterState>, resetBase = false) => {
+    setFiltersState((prev) => ({
+      ...(resetBase ? { ...DEFAULT_FILTERS, edition: prev.edition, tab: prev.tab } : prev),
+      ...patch,
+    }));
+  }, []);
+
   const resetFilters = useCallback(() => {
     setFiltersState((prev) => ({
       ...DEFAULT_FILTERS,
@@ -350,6 +375,7 @@ export function useAppState() {
   return {
     filters,
     updateFilter,
+    applyFilterPatch,
     resetFilters,
     compareIds,
     toggleCompare,

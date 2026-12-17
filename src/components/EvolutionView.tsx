@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Info } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Info, TrendingUp } from 'lucide-react';
 import type { AnalyticsSummary, CourseSummary, ThemeMode } from '../types/enamed';
-import { fmtDeltaPct, fmtDeltaPp, fmtInt, fmtPct } from '../utils/format';
+import { fmtDec, fmtDeltaPct, fmtDeltaPp, fmtInt, fmtPct } from '../utils/format';
+import { computeLinearRegression, formatPValue, splitQuadrants } from '../utils/stats';
 import { ChartCanvas } from './ui/ChartCanvas';
 import { ConceptBadge } from './ui/ConceptBadge';
 
@@ -11,6 +12,10 @@ interface EvolutionViewProps {
   theme: ThemeMode;
   onOpenDrawer: (coCurso: string) => void;
 }
+
+type RegMetric = 'pp' | 'tri';
+type RegScope = 'all' | 'publica' | 'privada' | 'shrink';
+type QuadrantKey = 'shrinkUp' | 'growUp' | 'shrinkDown' | 'growDown';
 
 const CHART_FONT =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif';
@@ -23,6 +28,9 @@ export function EvolutionView({
 }: EvolutionViewProps) {
   const [minPairN, setMinPairN] = useState(20);
   const [selectedCell, setSelectedCell] = useState<{ c25: number; c26: number } | null>(null);
+  const [regMetric, setRegMetric] = useState<RegMetric>('pp');
+  const [regScope, setRegScope] = useState<RegScope>('all');
+  const [selectedQuadrant, setSelectedQuadrant] = useState<QuadrantKey | null>(null);
 
   const pairedCourses = useMemo(
     () =>
@@ -85,24 +93,85 @@ export function EvolutionView({
     [courses],
   );
 
-  const scatterGroups = useMemo(() => {
-    const subiu: { x: number; y: number; c: CourseSummary }[] = [];
-    const manteve: { x: number; y: number; c: CourseSummary }[] = [];
-    const caiu: { x: number; y: number; c: CourseSummary }[] = [];
+  const scatterData = useMemo(() => {
+    type ScatterItem = { x: number; y: number; c: CourseSummary };
+    const subiu: ScatterItem[] = [];
+    const manteve: ScatterItem[] = [];
+    const caiu: ScatterItem[] = [];
+    const all: ScatterItem[] = [];
+
     for (const c of pairedCourses) {
       const x = c.delta25to26.nDiffPct;
-      const y = c.delta25to26.pp;
       const cd = c.delta25to26.conceitoDiff;
-      if (x === null || y === null || cd === null) continue;
+      if (x === null || cd === null) continue;
+      if (regScope === 'publica' && !c.categoria.startsWith('Pública')) continue;
+      if (regScope === 'privada' && c.categoria.startsWith('Pública')) continue;
+      if (regScope === 'shrink' && x >= 0) continue;
+
+      let y: number | null = null;
+      if (regMetric === 'pp') {
+        y = c.delta25to26.pp;
+      } else {
+        const n25 = c.edicoes['2025']?.notaMedia;
+        const n26 = c.edicoes['2026']?.notaMedia;
+        if (n25 != null && n26 != null) {
+          y = Math.round((n26 - n25) * 100) / 100;
+        }
+      }
+      if (y === null) continue;
+
       const pt = { x, y, c };
+      all.push(pt);
       if (cd > 0) subiu.push(pt);
       else if (cd === 0) manteve.push(pt);
       else caiu.push(pt);
     }
-    return { subiu, manteve, caiu };
-  }, [pairedCourses]);
+
+    const regression = computeLinearRegression(all);
+    const quadrants = splitQuadrants(all);
+    return { subiu, manteve, caiu, all, regression, quadrants };
+  }, [pairedCourses, regMetric, regScope]);
+
+  const quadrantCourses = useMemo(() => {
+    if (!selectedQuadrant) return [];
+    return [...scatterData.quadrants[selectedQuadrant]].sort((a, b) => b.y - a.y);
+  }, [scatterData.quadrants, selectedQuadrant]);
 
   const { matrix, summary, pairedTotal } = analytics.transitionMatrix;
+
+  const QUADRANT_META: {
+    key: QuadrantKey;
+    label: string;
+    shortHint: string;
+    tone: 'up' | 'down' | 'neutral';
+  }[] = [
+    {
+      key: 'shrinkUp',
+      label: 'Encolheu e subiu',
+      shortHint: 'Δn < 0 · Δnota > 0',
+      tone: 'up',
+    },
+    {
+      key: 'growUp',
+      label: 'Cresceu e subiu',
+      shortHint: 'Δn ≥ 0 · Δnota > 0',
+      tone: 'neutral',
+    },
+    {
+      key: 'shrinkDown',
+      label: 'Encolheu e caiu',
+      shortHint: 'Δn < 0 · Δnota ≤ 0',
+      tone: 'down',
+    },
+    {
+      key: 'growDown',
+      label: 'Cresceu e caiu',
+      shortHint: 'Δn ≥ 0 · Δnota ≤ 0',
+      tone: 'down',
+    },
+  ];
+
+  const reg = scatterData.regression;
 
   return (
     <div className="space-y-8">
@@ -117,9 +186,8 @@ export function EvolutionView({
             Evolução 2025&nbsp;→&nbsp;2026 e Efeito do Tamanho de Turma
           </h1>
           <p className="text-sm text-secondary leading-relaxed">
-            Como os cursos de Medicina mudaram entre a primeira e a segunda edição do ENAMED — e
-            por que a redução no número de concluintes avaliados acompanha os saltos de Conceito
-            MEC.
+            Como os cursos de Medicina mudaram entre a primeira e a segunda edição do ENAMED — com
+            correlação linear entre redução de concluintes avaliados e variação de desempenho.
           </p>
         </div>
 
@@ -164,7 +232,7 @@ export function EvolutionView({
         />
       </div>
 
-      {/* Transition Matrix + Cohort Shrinkage Scatter */}
+      {/* Transition Matrix + Cohort Shrinkage Linear Regression Scatter */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         {/* 5x5 Matrix */}
         <div className="lg:col-span-5 surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
@@ -301,19 +369,81 @@ export function EvolutionView({
           </div>
         </div>
 
-        {/* Scatter: Δn% vs Δpp */}
+        {/* Scatter + OLS Linear Regression: Δn% vs Δpp / ΔTRI */}
         <div className="lg:col-span-7 surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="heading-apple text-[15px] text-primary">
-                Variação de Turma (Δn%) × Variação de Proficiência (Δ&nbsp;pp)
+              <h2 className="heading-apple text-[15px] text-primary flex items-center gap-1.5">
+                <TrendingUp
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: 'var(--accent-primary)' }}
+                />
+                <span>
+                  Correlação Linear: Variação de Turma (Δn%) ×{' '}
+                  {regMetric === 'pp' ? 'Proficiência (Δ\u00A0pp)' : 'Nota Média (Δ\u00A0TRI)'}
+                </span>
               </h2>
               <p className="text-xs text-muted mt-1">
-                Cada ponto é um curso (2025&nbsp;→&nbsp;2026) · clique em qualquer ponto para abrir
-                o Raio-X
+                Regressão OLS em {scatterData.all.length} cursos pareados · clique em um ponto para
+                abrir o Raio-X
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+
+            <div className="seg-group shrink-0" role="group" aria-label="Métrica do eixo Y">
+              <button
+                type="button"
+                onClick={() => setRegMetric('pp')}
+                className={`seg-btn ${regMetric === 'pp' ? 'active' : ''}`}
+              >
+                Δ&nbsp;Prof.&nbsp;(pp)
+              </button>
+              <button
+                type="button"
+                onClick={() => setRegMetric('tri')}
+                className={`seg-btn ${regMetric === 'tri' ? 'active' : ''}`}
+              >
+                Δ&nbsp;Nota&nbsp;TRI
+              </button>
+            </div>
+          </div>
+
+          {/* Scope Filter + Color Legend */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div
+              className="seg-group max-w-full overflow-x-auto no-scrollbar"
+              role="group"
+              aria-label="Recorte de cursos"
+            >
+              {(
+                [
+                  { id: 'all', label: 'Todos' },
+                  { id: 'publica', label: 'Públicas' },
+                  { id: 'privada', label: 'Privadas' },
+                  { id: 'shrink', label: 'shrink' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setRegScope(opt.id);
+                    setSelectedQuadrant(null);
+                  }}
+                  className={`seg-btn ${regScope === opt.id ? 'active' : ''}`}
+                >
+                  {opt.id === 'shrink' ? (
+                    <>
+                      <span className="hidden sm:inline">Só redução (</span>Δn&nbsp;&lt;&nbsp;0
+                      <span className="hidden sm:inline">)</span>
+                    </>
+                  ) : (
+                    opt.label
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-secondary">
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -335,128 +465,336 @@ export function EvolutionView({
                 />
                 Caiu
               </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-secondary">
+                <span
+                  className="w-4 h-0.5 rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--accent-primary)' }}
+                />
+                Reta&nbsp;OLS
+              </span>
             </div>
           </div>
 
           <ChartCanvas
             theme={theme}
-            deps={[scatterGroups]}
+            deps={[scatterData, regMetric]}
             heightClass="h-72"
-            ariaLabel="Gráfico de dispersão entre variação percentual de alunos avaliados e variação em pontos percentuais de proficiência"
+            ariaLabel="Gráfico de dispersão com reta de regressão linear entre variação de concluintes avaliados e variação de desempenho"
             referenceLines={[
               { axis: 'x', value: 0, dashed: true },
               { axis: 'y', value: 0, dashed: true },
             ]}
             onPointClick={(dsIdx, ptIdx) => {
+              if (dsIdx > 2) return;
               const arr =
                 dsIdx === 0
-                  ? scatterGroups.subiu
+                  ? scatterData.subiu
                   : dsIdx === 1
-                    ? scatterGroups.manteve
-                    : scatterGroups.caiu;
+                    ? scatterData.manteve
+                    : scatterData.caiu;
               const target = arr[ptIdx];
               if (target) onOpenDrawer(target.c.coCurso);
             }}
-            buildConfig={({ cssVar }) => ({
-              type: 'scatter',
-              data: {
-                datasets: [
-                  {
-                    label: 'Subiu de Conceito',
-                    data: scatterGroups.subiu.map((p) => ({ x: p.x, y: p.y })),
-                    backgroundColor: cssVar('--c5-bar') + 'CC',
-                    pointRadius: 4.5,
-                    pointHoverRadius: 6.5,
+            buildConfig={({ cssVar }) => {
+              const datasets: any[] = [
+                {
+                  type: 'scatter',
+                  label: 'Subiu de Conceito',
+                  data: scatterData.subiu.map((p) => ({ x: p.x, y: p.y })),
+                  backgroundColor: cssVar('--c5-bar') + 'CC',
+                  pointRadius: 4.2,
+                  pointHoverRadius: 6.5,
+                  order: 2,
+                },
+                {
+                  type: 'scatter',
+                  label: 'Manteve Conceito',
+                  data: scatterData.manteve.map((p) => ({ x: p.x, y: p.y })),
+                  backgroundColor: cssVar('--ink-muted') + '8C',
+                  pointRadius: 3.4,
+                  pointHoverRadius: 6,
+                  order: 3,
+                },
+                {
+                  type: 'scatter',
+                  label: 'Caiu de Conceito',
+                  data: scatterData.caiu.map((p) => ({ x: p.x, y: p.y })),
+                  backgroundColor: cssVar('--c1-bar') + 'CC',
+                  pointRadius: 4.2,
+                  pointHoverRadius: 6.5,
+                  order: 2,
+                },
+              ];
+
+              if (reg) {
+                datasets.push({
+                  type: 'line',
+                  label: 'Reta OLS',
+                  data: reg.linePoints,
+                  borderColor: cssVar('--accent-primary'),
+                  borderWidth: 2.25,
+                  borderDash: [6, 4],
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 0,
+                  fill: false,
+                  tension: 0,
+                  order: 1,
+                });
+              }
+
+              return {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                      filter: (item) => item.datasetIndex < 3,
+                      callbacks: {
+                        label: (ctx) => {
+                          const arr =
+                            ctx.datasetIndex === 0
+                              ? scatterData.subiu
+                              : ctx.datasetIndex === 1
+                                ? scatterData.manteve
+                                : scatterData.caiu;
+                          const item = arr[ctx.dataIndex];
+                          if (!item) return '';
+                          const c = item.c;
+                          const yStr =
+                            regMetric === 'pp'
+                              ? `Δprof ${fmtDeltaPp(item.y)}`
+                              : `ΔTRI ${item.y >= 0 ? '+' : ''}${fmtDec(item.y, 2)} pts`;
+                          return `${c.sigla} · ${c.municipio} (${c.uf}): Δn ${fmtDeltaPct(item.x)} | ${yStr} (C${c.edicoes['2025']?.conceitoMec}→C${c.edicoes['2026']?.conceitoMec})`;
+                        },
+                      },
+                    },
                   },
-                  {
-                    label: 'Manteve Conceito',
-                    data: scatterGroups.manteve.map((p) => ({ x: p.x, y: p.y })),
-                    backgroundColor: cssVar('--ink-muted') + '99',
-                    pointRadius: 3.5,
-                    pointHoverRadius: 6,
-                  },
-                  {
-                    label: 'Caiu de Conceito',
-                    data: scatterGroups.caiu.map((p) => ({ x: p.x, y: p.y })),
-                    backgroundColor: cssVar('--c1-bar') + 'CC',
-                    pointRadius: 4.5,
-                    pointHoverRadius: 6.5,
-                  },
-                ],
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { display: false },
-                  tooltip: {
-                    callbacks: {
-                      label: (ctx) => {
-                        const arr =
-                          ctx.datasetIndex === 0
-                            ? scatterGroups.subiu
-                            : ctx.datasetIndex === 1
-                              ? scatterGroups.manteve
-                              : scatterGroups.caiu;
-                        const item = arr[ctx.dataIndex];
-                        if (!item) return '';
-                        const c = item.c;
-                        return `${c.sigla} · ${c.municipio} (${c.uf}): Δn ${fmtDeltaPct(item.x)} | Δprof ${fmtDeltaPp(item.y)} (${c.edicoes['2025']?.conceitoMec}→${c.edicoes['2026']?.conceitoMec})`;
+                  scales: {
+                    x: {
+                      title: {
+                        display: true,
+                        text: 'Variação de concluintes avaliados (Δn %)',
+                        color: cssVar('--ink-secondary'),
+                        font: { family: CHART_FONT, size: 11, weight: 500 },
+                      },
+                      grid: { color: cssVar('--border-hairline') },
+                      ticks: {
+                        color: cssVar('--ink-secondary'),
+                        font: { family: CHART_FONT, size: 11 },
+                        callback: (v) => `${v}%`,
+                      },
+                    },
+                    y: {
+                      title: {
+                        display: true,
+                        text:
+                          regMetric === 'pp'
+                            ? 'Variação de proficiência (Δ pp)'
+                            : 'Variação da nota média TRI (pts)',
+                        color: cssVar('--ink-secondary'),
+                        font: { family: CHART_FONT, size: 11, weight: 500 },
+                      },
+                      grid: { color: cssVar('--border-hairline') },
+                      ticks: {
+                        color: cssVar('--ink-secondary'),
+                        font: { family: CHART_FONT, size: 11 },
+                        callback: (v) => {
+                          const num = Number(v);
+                          const prefix = num > 0 ? '+' : '';
+                          return regMetric === 'pp' ? `${prefix}${num} pp` : `${prefix}${num}`;
+                        },
                       },
                     },
                   },
                 },
-                scales: {
-                  x: {
-                    title: {
-                      display: true,
-                      text: 'Variação de concluintes avaliados (Δn %)',
-                      color: cssVar('--ink-secondary'),
-                      font: { family: CHART_FONT, size: 11, weight: 500 },
-                    },
-                    grid: { color: cssVar('--border-hairline') },
-                    ticks: {
-                      color: cssVar('--ink-secondary'),
-                      font: { family: CHART_FONT, size: 11 },
-                      callback: (v) => `${v}%`,
-                    },
-                  },
-                  y: {
-                    title: {
-                      display: true,
-                      text: 'Variação de proficiência (Δ pp)',
-                      color: cssVar('--ink-secondary'),
-                      font: { family: CHART_FONT, size: 11, weight: 500 },
-                    },
-                    grid: { color: cssVar('--border-hairline') },
-                    ticks: {
-                      color: cssVar('--ink-secondary'),
-                      font: { family: CHART_FONT, size: 11 },
-                      callback: (v) => `${Number(v) > 0 ? '+' : ''}${v} pp`,
-                    },
-                  },
-                },
-              },
-            })}
+              };
+            }}
           />
+
+          {/* Compact OLS Statistical Metrics Strip */}
+          {reg && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="surface-subtle rounded-[12px] px-3 py-2.5 min-w-0">
+                <div className="text-[10px] font-medium text-muted">Pearson (r)</div>
+                <div
+                  className="tabular-num text-sm font-semibold mt-0.5 whitespace-nowrap"
+                  style={{ color: 'var(--accent-ink)' }}
+                >
+                  {fmtDec(reg.pearsonR, 2)}
+                </div>
+                <div className="tabular-num text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                  p&nbsp;{formatPValue(reg.pValue)}
+                </div>
+              </div>
+              <div className="surface-subtle rounded-[12px] px-3 py-2.5 min-w-0">
+                <div className="text-[10px] font-medium text-muted">Spearman (ρ)</div>
+                <div className="tabular-num text-sm font-semibold text-primary mt-0.5 whitespace-nowrap">
+                  {fmtDec(reg.spearmanRho, 2)}
+                </div>
+                <div className="tabular-num text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                  postos · n={reg.n}
+                </div>
+              </div>
+              <div className="surface-subtle rounded-[12px] px-3 py-2.5 min-w-0">
+                <div className="text-[10px] font-medium text-muted">Variância (R²)</div>
+                <div className="tabular-num text-sm font-semibold text-primary mt-0.5 whitespace-nowrap">
+                  {fmtPct(reg.rSquared * 100, 1)}
+                </div>
+                <div className="text-[10px] text-muted mt-0.5 truncate">explicada pela reta</div>
+              </div>
+              <div className="surface-subtle rounded-[12px] px-3 py-2.5 min-w-0">
+                <div className="text-[10px] font-medium text-muted">A cada −10% turma</div>
+                <div
+                  className="tabular-num text-sm font-semibold mt-0.5 whitespace-nowrap"
+                  style={{
+                    color:
+                      reg.effectPer10PctDrop >= 0
+                        ? 'var(--delta-up-fg)'
+                        : 'var(--delta-down-fg)',
+                  }}
+                >
+                  {reg.effectPer10PctDrop >= 0 ? '+' : ''}
+                  {regMetric === 'pp'
+                    ? `${fmtDec(reg.effectPer10PctDrop, 2)}\u00A0pp`
+                    : `${fmtDec(reg.effectPer10PctDrop, 2)}\u00A0pt`}
+                </div>
+                <div className="text-[10px] text-muted mt-0.5 truncate">inclinação linear</div>
+              </div>
+            </div>
+          )}
+
+          {/* Interactive 1-click Quadrant Filter Pills */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-muted mr-1 whitespace-nowrap">
+                Quadrantes:
+              </span>
+              {QUADRANT_META.map((q) => {
+                const count = scatterData.quadrants[q.key].length;
+                const active = selectedQuadrant === q.key;
+                return (
+                  <button
+                    key={q.key}
+                    type="button"
+                    disabled={count === 0}
+                    onClick={() => setSelectedQuadrant((prev) => (prev === q.key ? null : q.key))}
+                    className={`tactile inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer ${
+                      count === 0 ? 'opacity-40 cursor-default' : ''
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--accent-soft)',
+                            color: 'var(--accent-ink)',
+                            borderColor: 'var(--accent-primary)',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-subtle)',
+                            color: 'var(--ink-secondary)',
+                            borderColor: 'var(--border-hairline)',
+                          }
+                    }
+                    title={q.shortHint}
+                  >
+                    <span>{q.label}</span>
+                    <span className="tabular-num font-semibold text-primary">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="surface-subtle rounded-[12px] px-3.5 py-2.5 text-xs text-secondary flex items-start gap-2.5 leading-relaxed">
             <Info className="w-4 h-4 shrink-0 mt-0.5 text-muted" />
             <span className="min-w-0">
-              Cursos que subiram de Conceito MEC tiveram redução mediana de{' '}
-              <strong className="tabular-num font-semibold text-primary">
-                {fmtDeltaPct(summary.subiu.medianDeltaNPct)}
-              </strong>{' '}
-              no total de avaliados, contra{' '}
-              <strong className="tabular-num font-semibold text-primary">
-                {fmtDeltaPct(summary.caiu.medianDeltaNPct)}
-              </strong>{' '}
-              nos que caíram — indicando que a variação de coorte entre edições deve ser lida junto
-              ao delta de nota.
+              {reg ? (
+                <>
+                  Associação linear negativa estatisticamente{' '}
+                  {reg.pValue < 0.05 ? 'significativa' : 'não significativa'} (
+                  <span className="tabular-num font-semibold text-primary">
+                    r&nbsp;=&nbsp;{fmtDec(reg.pearsonR, 2)}
+                  </span>
+                  ,{' '}
+                  <span className="tabular-num font-semibold text-primary">
+                    R²&nbsp;=&nbsp;{fmtPct(reg.rSquared * 100, 1)}
+                  </span>
+                  ): cursos que subiram de Conceito MEC tiveram redução mediana de{' '}
+                  <strong className="tabular-num font-semibold text-primary">
+                    {fmtDeltaPct(summary.subiu.medianDeltaNPct)}
+                  </strong>{' '}
+                  no total de avaliados, contra{' '}
+                  <strong className="tabular-num font-semibold text-primary">
+                    {fmtDeltaPct(summary.caiu.medianDeltaNPct)}
+                  </strong>{' '}
+                  nos que caíram. O ajuste é moderado e indica que a mudança de coorte deve ser lida
+                  junto à nota, sem implicar causalidade isolada.
+                </>
+              ) : (
+                'Selecione um recorte com ao menos 3 cursos pareados para calcular a regressão linear.'
+              )}
             </span>
           </div>
         </div>
       </div>
+
+      {/* Selected Quadrant Drilldown */}
+      {selectedQuadrant && (
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 hairline-b pb-3.5">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <span className="heading-apple text-[15px] text-primary">
+                Quadrante:{' '}
+                {QUADRANT_META.find((q) => q.key === selectedQuadrant)?.label}
+              </span>
+              <span className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-xs font-medium px-2.5 py-0.5 rounded-full surface-subtle text-secondary">
+                {quadrantCourses.length}&nbsp;cursos
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedQuadrant(null)}
+              className="tactile text-xs font-medium text-muted hover:text-primary underline cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Fechar quadrante
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto">
+            {quadrantCourses.map(({ c, x, y }) => (
+              <button
+                key={c.coCurso}
+                type="button"
+                onClick={() => onOpenDrawer(c.coCurso)}
+                className="tactile-card surface-subtle rounded-[12px] p-3 text-left hover:bg-[var(--bg-hover)] cursor-pointer min-w-0"
+              >
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="font-semibold text-xs text-primary truncate min-w-0">
+                    {c.sigla} · {c.municipio} ({c.uf})
+                  </span>
+                  <span
+                    className="tabular-num text-[11px] font-semibold whitespace-nowrap shrink-0"
+                    style={{
+                      color: y >= 0 ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',
+                    }}
+                  >
+                    {regMetric === 'pp'
+                      ? fmtDeltaPp(y)
+                      : `${y >= 0 ? '+' : ''}${fmtDec(y, 2)}\u00A0pt`}
+                  </span>
+                </div>
+                <div className="tabular-num text-[11px] text-muted mt-1 truncate">
+                  Δn {fmtDeltaPct(x)} ({c.edicoes['2025']?.avaliados}→
+                  {c.edicoes['2026']?.avaliados}) · C{c.edicoes['2025']?.conceitoMec}→C
+                  {c.edicoes['2026']?.conceitoMec}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Selected Matrix Cell Drilldown */}
       {selectedCell && (

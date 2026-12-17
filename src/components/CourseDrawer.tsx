@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Plus, Star, X } from 'lucide-react';
+import { AlertTriangle, Check, ImageDown, Plus, Star, X } from 'lucide-react';
 import type {
   AnalyticsSummary,
   CourseDetail,
@@ -8,6 +8,7 @@ import type {
   EditionYear,
   ThemeMode,
 } from '../types/enamed';
+import { exportCourseCardPng } from '../utils/exportCard';
 import {
   activeYearForEdition,
   AREAS_2025_LABELS,
@@ -18,6 +19,7 @@ import {
   fmtInt,
   fmtPct,
 } from '../utils/format';
+import { classifyHomogeneity } from '../utils/stats';
 import { ChartCanvas } from './ui/ChartCanvas';
 import { ConceptBadge } from './ui/ConceptBadge';
 
@@ -32,6 +34,7 @@ interface CourseDrawerProps {
   isCompared: boolean;
   onToggleFavorite: (coCurso: string) => void;
   onToggleCompare: (coCurso: string) => void;
+  onShowToast: (msg: string) => void;
   onClose: () => void;
 }
 
@@ -49,6 +52,7 @@ export function CourseDrawer({
   isCompared,
   onToggleFavorite,
   onToggleCompare,
+  onShowToast,
   onClose,
 }: CourseDrawerProps) {
   const [drawerYear, setDrawerYear] = useState<EditionYear>(activeYearForEdition(edition));
@@ -101,6 +105,11 @@ export function CourseDrawer({
         microCohort.totalMicro > 0 ? Math.round((10000 * cnt) / microCohort.totalMicro) / 100 : 0,
       )
     : [];
+  const homogeneity = classifyHomogeneity(ed.iqr);
+  const internatoGainPp =
+    quartanistasCohort && course.edicoes['2026']?.pctProficiencia != null
+      ? Math.round((course.edicoes['2026'].pctProficiencia - quartanistasCohort.pct60) * 10) / 10
+      : null;
 
   return (
     <div
@@ -213,6 +222,18 @@ export function CourseDrawer({
               )}
               <span>{isCompared ? 'Na comparação' : 'Comparar'}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportCourseCardPng(course, detail, analytics, effectiveYear, theme);
+                onShowToast(`Cartão PNG de ${course.sigla} salvo`);
+              }}
+              className="btn-apple-secondary px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              title="Baixar cartão visual em PNG pronto para compartilhar"
+            >
+              <ImageDown className="w-3.5 h-3.5 text-secondary shrink-0" />
+              <span>Salvar PNG</span>
+            </button>
           </div>
         </div>
 
@@ -241,7 +262,14 @@ export function CourseDrawer({
           </div>
 
           <div className="surface-subtle rounded-[12px] p-3.5 min-w-0">
-            <div className="text-[11px] font-medium text-muted">Nota Mediana</div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[11px] font-medium text-muted">Nota Mediana</span>
+              {homogeneity && (
+                <span className="text-[10px] font-medium text-secondary truncate">
+                  {homogeneity.label}
+                </span>
+              )}
+            </div>
             <div className="kpi-num text-xl text-primary mt-1">{fmtDec(ed.notaMediana)}</div>
             <div className="tabular-num text-[11px] text-muted mt-1">
               Média {fmtDec(ed.notaMedia)} · IQR {fmtDec(ed.iqr)}
@@ -528,14 +556,29 @@ export function CourseDrawer({
         {/* Internal Cohort Comparison: Concluintes vs Quartanistas 2026 */}
         {quartanistasCohort && (
           <div className="surface-subtle rounded-[16px] p-4 sm:p-5 space-y-3.5">
-            <div>
-              <h3 className="heading-apple text-sm text-primary">
-                Quartanistas (4º&nbsp;ano) vs. Concluintes (6º&nbsp;ano) · 2026
-              </h3>
-              <p className="text-xs text-secondary mt-0.5">
-                Progresso interno da turma do 4º&nbsp;ano em relação aos formandos na mesma régua
-                TRI
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="heading-apple text-sm text-primary">
+                  Quartanistas (4º&nbsp;ano) vs. Concluintes (6º&nbsp;ano) · 2026
+                </h3>
+                <p className="text-xs text-secondary mt-0.5">
+                  Progresso interno da turma do 4º&nbsp;ano em relação aos formandos na mesma régua
+                  TRI
+                </p>
+              </div>
+              {internatoGainPp !== null && (
+                <span
+                  className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      internatoGainPp >= 0 ? 'var(--delta-up-bg)' : 'var(--delta-down-bg)',
+                    color: internatoGainPp >= 0 ? 'var(--delta-up-fg)' : 'var(--delta-down-fg)',
+                  }}
+                  title="Diferença de proficiência entre Concluintes (6º ano) e Quartanistas (4º ano) em 2026"
+                >
+                  Internato:&nbsp;{fmtDeltaPp(internatoGainPp)}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 text-center">

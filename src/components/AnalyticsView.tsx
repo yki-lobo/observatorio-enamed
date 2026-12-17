@@ -6,7 +6,8 @@ import type {
   EditionMode,
   ThemeMode,
 } from '../types/enamed';
-import { activeYearForEdition, fmtDec, fmtInt, fmtPct } from '../utils/format';
+import { activeYearForEdition, fmtDec, fmtDeltaPp, fmtInt, fmtPct } from '../utils/format';
+import { computeHomogeneityMetrics, computeInternshipValueAdded } from '../utils/stats';
 import { ChartCanvas } from './ui/ChartCanvas';
 
 interface AnalyticsViewProps {
@@ -29,6 +30,8 @@ export function AnalyticsView({
 }: AnalyticsViewProps) {
   const [catMethod, setCatMethod] = useState<'weighted' | 'simple'>('weighted');
   const [scatterFilter, setScatterFilter] = useState<'all' | 'publica' | 'privada'>('all');
+  const [internatoFilter, setInternatoFilter] = useState<'all' | 'publica' | 'privada'>('all');
+  const [homogFilter, setHomogFilter] = useState<'all' | 'publica' | 'privada'>('all');
 
   const yr = activeYearForEdition(edition);
   const isCompare = edition === 'compare';
@@ -61,6 +64,34 @@ export function AnalyticsView({
   }, [courses, yr, scatterFilter]);
 
   const quar = analytics.quartanistas2026;
+
+  const internatoStats = useMemo(
+    () => computeInternshipValueAdded(courses, internatoFilter, 10),
+    [courses, internatoFilter],
+  );
+
+  const homogStats = useMemo(
+    () => computeHomogeneityMetrics(courses, yr, homogFilter, 15),
+    [courses, yr, homogFilter],
+  );
+
+  const homogByConcept = useMemo(() => {
+    const groups: Record<number, { x: number; y: number; c: CourseSummary }[]> = {
+      1: [],
+      2: [],
+      3: [],
+      4: [],
+      5: [],
+    };
+    for (const item of homogStats.items) {
+      groups[item.conceitoMec]?.push({
+        x: item.mediana,
+        y: item.iqr,
+        c: item.course,
+      });
+    }
+    return groups;
+  }, [homogStats.items]);
 
   return (
     <div className="space-y-8">
@@ -696,6 +727,307 @@ export function AnalyticsView({
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 4: Internship Value-Added (4º → 6º ano) + Cohort Homogeneity (Mediana × IQR) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        {/* Internship Value-Added */}
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
+                Valor Agregado no Internato (4º&nbsp;→&nbsp;6º&nbsp;ano · 2026)
+              </h2>
+              <p className="text-xs text-muted mt-1">
+                Salto mediano de{' '}
+                <strong className="tabular-num font-semibold text-primary">
+                  +{fmtDec(internatoStats.medianGainPp)}&nbsp;pp
+                </strong>{' '}
+                em {internatoStats.items.length} cursos (n&nbsp;≥&nbsp;10) · linha tracejada = ganho
+                zero
+              </p>
+            </div>
+            <div className="seg-group shrink-0">
+              {(['all', 'publica', 'privada'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setInternatoFilter(f)}
+                  className={`seg-btn ${internatoFilter === f ? 'active' : ''}`}
+                >
+                  {f === 'all' ? 'Todos' : f === 'publica' ? 'Públicas' : 'Privadas'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ChartCanvas
+            theme={theme}
+            deps={[internatoStats.items]}
+            heightClass="h-64"
+            ariaLabel="Gráfico de dispersão entre proficiência de quartanistas e concluintes em 2026 mostrando o valor agregado no internato"
+            onPointClick={(dsIdx, ptIdx) => {
+              if (dsIdx !== 0) return;
+              const target = internatoStats.items[ptIdx];
+              if (target) onOpenDrawer(target.course.coCurso);
+            }}
+            buildConfig={({ cssVar }) => ({
+              type: 'scatter',
+              data: {
+                datasets: [
+                  {
+                    type: 'scatter',
+                    label: 'Cursos (2026)',
+                    data: internatoStats.items.map((i) => ({ x: i.quartPct, y: i.conclPct })),
+                    backgroundColor: internatoStats.items.map((i) =>
+                      i.gainPp >= internatoStats.medianGainPp
+                        ? cssVar('--accent-primary') + 'CC'
+                        : cssVar('--ink-muted') + '88',
+                    ),
+                    pointRadius: 3.8,
+                    pointHoverRadius: 6,
+                    order: 2,
+                  },
+                  {
+                    type: 'line',
+                    label: 'Sem ganho (y = x)',
+                    data: [
+                      { x: 0, y: 0 },
+                      { x: 100, y: 100 },
+                    ],
+                    borderColor: cssVar('--ink-muted'),
+                    borderWidth: 1.25,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                    pointHitRadius: 0,
+                    fill: false,
+                    order: 1,
+                  },
+                ] as any[],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    filter: (item) => item.datasetIndex === 0,
+                    callbacks: {
+                      label: (ctx) => {
+                        const item = internatoStats.items[ctx.dataIndex];
+                        if (!item) return '';
+                        return `${item.course.sigla} (${item.course.uf}): 4º ano ${fmtPct(item.quartPct)} → 6º ano ${fmtPct(item.conclPct)} (${fmtDeltaPp(item.gainPp)})`;
+                      },
+                    },
+                  },
+                },
+                scales: {
+                  x: {
+                    min: 0,
+                    max: 100,
+                    title: {
+                      display: true,
+                      text: 'Quartanistas 4º ano (% ≥ 60)',
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
+                    },
+                    grid: { color: cssVar('--border-hairline') },
+                    ticks: {
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11 },
+                      callback: (v) => `${v}%`,
+                    },
+                  },
+                  y: {
+                    min: 0,
+                    max: 105,
+                    title: {
+                      display: true,
+                      text: 'Concluintes 6º ano (% ≥ 60)',
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
+                    },
+                    grid: { color: cssVar('--border-hairline') },
+                    ticks: {
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11 },
+                      callback: (v) => `${v}%`,
+                    },
+                  },
+                },
+              },
+            })}
+          />
+
+          {/* Top 6 Internship Gainers */}
+          <div className="space-y-2 pt-1">
+            <div className="text-[11px] font-semibold text-muted">
+              Maiores saltos internos 4º&nbsp;→&nbsp;6º&nbsp;ano (clique para abrir Raio-X)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {internatoStats.topGainers.slice(0, 6).map((item) => (
+                <button
+                  key={item.course.coCurso}
+                  type="button"
+                  onClick={() => onOpenDrawer(item.course.coCurso)}
+                  className="tactile-card surface-subtle rounded-[12px] px-3 py-2 text-left hover:bg-[var(--bg-hover)] cursor-pointer flex items-center justify-between gap-2 min-w-0"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-primary truncate">
+                      {item.course.sigla} · {item.course.uf}
+                    </div>
+                    <div className="tabular-num text-[10px] text-muted truncate">
+                      {fmtPct(item.quartPct)} → {fmtPct(item.conclPct)}
+                    </div>
+                  </div>
+                  <span
+                    className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor: 'var(--delta-up-bg)',
+                      color: 'var(--delta-up-fg)',
+                    }}
+                  >
+                    {fmtDeltaPp(item.gainPp)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Cohort Homogeneity: Mediana × IQR */}
+        <div className="surface rounded-[20px] p-5 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="heading-apple text-[15px] text-primary">
+                Homogeneidade da Turma: Mediana × IQR ({yr})
+              </h2>
+              <p className="text-xs text-muted mt-1">
+                Quanto menor o IQR (P75&nbsp;−&nbsp;P25), mais consistente o desempenho interno ·
+                quadrante inferior direito = alta nota e alta consistência
+              </p>
+            </div>
+            <div className="seg-group shrink-0">
+              {(['all', 'publica', 'privada'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setHomogFilter(f)}
+                  className={`seg-btn ${homogFilter === f ? 'active' : ''}`}
+                >
+                  {f === 'all' ? 'Todos' : f === 'publica' ? 'Públicas' : 'Privadas'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ChartCanvas
+            theme={theme}
+            deps={[homogByConcept, homogStats.medianNota, homogStats.medianIqr]}
+            heightClass="h-64"
+            ariaLabel="Gráfico de dispersão entre nota mediana e intervalo interquartil (IQR) dos cursos"
+            referenceLines={[
+              {
+                axis: 'x',
+                value: homogStats.medianNota,
+                label: `Mediana ${fmtDec(homogStats.medianNota)}`,
+                dashed: true,
+              },
+              {
+                axis: 'y',
+                value: homogStats.medianIqr,
+                label: `IQR ${fmtDec(homogStats.medianIqr)}`,
+                dashed: true,
+              },
+            ]}
+            onPointClick={(dsIdx, ptIdx) => {
+              const target = homogByConcept[dsIdx + 1]?.[ptIdx];
+              if (target) onOpenDrawer(target.c.coCurso);
+            }}
+            buildConfig={({ cssVar }) => ({
+              type: 'scatter',
+              data: {
+                datasets: [1, 2, 3, 4, 5].map((cNum) => ({
+                  label: `Conceito ${cNum}`,
+                  data: homogByConcept[cNum].map((p) => ({ x: p.x, y: p.y })),
+                  backgroundColor: cssVar(`--c${cNum}-bar`) + 'CC',
+                  pointRadius: 3.8,
+                  pointHoverRadius: 6,
+                })),
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                      color: cssVar('--ink-secondary'),
+                      boxWidth: 9,
+                      font: { family: CHART_FONT, size: 11 },
+                    },
+                  },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => {
+                        const item = homogByConcept[ctx.datasetIndex + 1]?.[ctx.dataIndex];
+                        if (!item) return '';
+                        return `${item.c.sigla} · ${item.c.municipio} (${item.c.uf}): Mediana ${fmtDec(item.x)} | IQR ${fmtDec(item.y)} (C${ctx.datasetIndex + 1})`;
+                      },
+                    },
+                  },
+                },
+                scales: {
+                  x: {
+                    title: {
+                      display: true,
+                      text: 'Nota Mediana TRI (P50)',
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
+                    },
+                    grid: { color: cssVar('--border-hairline') },
+                    ticks: {
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11 },
+                    },
+                  },
+                  y: {
+                    title: {
+                      display: true,
+                      text: 'Dispersão Interna — IQR (P75 − P25)',
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11, weight: 500 },
+                    },
+                    grid: { color: cssVar('--border-hairline') },
+                    ticks: {
+                      color: cssVar('--ink-secondary'),
+                      font: { family: CHART_FONT, size: 11 },
+                    },
+                  },
+                },
+              },
+            })}
+          />
+
+          <div className="surface-subtle rounded-[12px] px-3.5 py-2.5 text-xs text-secondary flex items-start gap-2.5 leading-relaxed">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-muted" />
+            <span className="min-w-0">
+              <strong className="tabular-num font-semibold text-primary">
+                {homogStats.highConsistentCount} cursos
+              </strong>{' '}
+              (de {homogStats.items.length} com n&nbsp;≥&nbsp;15) combinam{' '}
+              <strong className="font-semibold text-primary">
+                mediana acima de {fmtDec(homogStats.medianNota)}
+              </strong>{' '}
+              com{' '}
+              <strong className="font-semibold text-primary">
+                IQR abaixo de {fmtDec(homogStats.medianIqr)}
+              </strong>{' '}
+              — formando a turma inteira em patamar elevado e homogêneo.
+            </span>
           </div>
         </div>
       </div>

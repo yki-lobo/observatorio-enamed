@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDownUp,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Check,
   Download,
   Info,
   Plus,
   Search,
+  Sparkles,
   Star,
   X,
 } from 'lucide-react';
@@ -36,6 +39,7 @@ interface RankingViewProps {
   analytics: AnalyticsSummary;
   filters: FilterState;
   onUpdateFilter: <K extends keyof FilterState>(key: K, value: FilterState[K]) => void;
+  onApplyFilterPatch: (patch: Partial<FilterState>, resetBase?: boolean) => void;
   onResetFilters: () => void;
   favorites: Set<string>;
   onToggleFavorite: (coCurso: string) => void;
@@ -49,9 +53,11 @@ const SORT_OPTIONS: SelectOption[] = [
   { value: 'pct', label: 'Ordenar: % MEC' },
   { value: 'wilson', label: 'IC Wilson 95%' },
   { value: 'nota', label: 'Nota Média TRI' },
+  { value: 'mec', label: 'Conceito MEC' },
   { value: 'deltaUp', label: 'Maior Alta 25→26' },
   { value: 'deltaDown', label: 'Maior Queda 25→26' },
   { value: 'avaliados', label: 'Nº de Avaliados' },
+  { value: 'participacao', label: 'Taxa de Adesão' },
 ];
 
 const CONCEPT_OPTIONS: SelectOption[] = [
@@ -67,13 +73,15 @@ const CONCEPT_OPTIONS: SelectOption[] = [
 
 const CATEGORY_OPTIONS: SelectOption[] = [
   { value: 'all', label: 'Categoria: Todas' },
-  { value: 'Pública Federal', label: 'Pública Federal' },
-  { value: 'Pública Estadual', label: 'Pública Estadual' },
-  { value: 'Pública Municipal', label: 'Pública Municipal' },
-  { value: 'Especial', label: 'Especial' },
-  { value: 'Comunitária/Confessional', label: 'Comunitária / Confessional' },
-  { value: 'Privada sem fins lucrativos', label: 'Privada sem fins lucrativos' },
-  { value: 'Privada com fins lucrativos', label: 'Privada com fins lucrativos' },
+  { value: 'all_public', label: 'Todas as Públicas', group: 'Agrupamentos' },
+  { value: 'all_private', label: 'Todas as Privadas / Comunitárias', group: 'Agrupamentos' },
+  { value: 'Pública Federal', label: 'Pública Federal', group: 'Detalhado' },
+  { value: 'Pública Estadual', label: 'Pública Estadual', group: 'Detalhado' },
+  { value: 'Pública Municipal', label: 'Pública Municipal', group: 'Detalhado' },
+  { value: 'Especial', label: 'Especial', group: 'Detalhado' },
+  { value: 'Comunitária/Confessional', label: 'Comunitária / Confessional', group: 'Detalhado' },
+  { value: 'Privada sem fins lucrativos', label: 'Privada sem fins lucrativos', group: 'Detalhado' },
+  { value: 'Privada com fins lucrativos', label: 'Privada com fins lucrativos', group: 'Detalhado' },
 ];
 
 export function RankingView({
@@ -82,6 +90,7 @@ export function RankingView({
   analytics,
   filters,
   onUpdateFilter,
+  onApplyFilterPatch,
   onResetFilters,
   favorites,
   onToggleFavorite,
@@ -150,7 +159,15 @@ export function RankingView({
       }
       if (filters.uf !== 'all' && c.uf !== filters.uf) return false;
       if (filters.regiao !== 'all' && c.regiao !== filters.regiao) return false;
-      if (filters.cat !== 'all' && c.categoria !== filters.cat) return false;
+      if (filters.cat !== 'all') {
+        if (filters.cat === 'all_public') {
+          if (!c.categoria.startsWith('Pública')) return false;
+        } else if (filters.cat === 'all_private') {
+          if (c.categoria.startsWith('Pública')) return false;
+        } else if (c.categoria !== filters.cat) {
+          return false;
+        }
+      }
 
       if (filters.conceito !== 'all') {
         const cm = ed.conceitoMec;
@@ -165,11 +182,20 @@ export function RankingView({
 
       if (filters.cebasOnly && !c.cebas) return false;
       if (filters.favOnly && !favorites.has(c.coCurso)) return false;
+      if (filters.shrinkOnly && !c.delta25to26.alertaEncolhimento) return false;
       if (filters.minN > 0 && (ed.avaliados ?? 0) < filters.minN) return false;
+      if (
+        filters.minParticipacao > 0 &&
+        (ed.taxaParticipacao ?? -1) < filters.minParticipacao
+      ) {
+        return false;
+      }
       return true;
     });
 
     const sortKey: SortKey = filters.sort;
+    const dirMul = filters.sortDir === 'asc' ? -1 : 1;
+
     list.sort((a, b) => {
       const ea = a.edicoes[yr];
       const eb = b.edicoes[yr];
@@ -177,36 +203,97 @@ export function RankingView({
       const bEval = eb?.conceitoMec != null ? 1 : 0;
       if (aEval !== bEval) return bEval - aEval;
 
-      if (sortKey === 'wilson') {
+      if (sortKey === 'pct') {
+        const pa = ea?.pctProficiencia ?? -1;
+        const pb = eb?.pctProficiencia ?? -1;
+        if (pb !== pa) return (pb - pa) * dirMul;
+      } else if (sortKey === 'mec') {
+        const ma = ea?.conceitoMec ?? -1;
+        const mb = eb?.conceitoMec ?? -1;
+        if (mb !== ma) return (mb - ma) * dirMul;
+        const pa = ea?.pctProficiencia ?? -1;
+        const pb = eb?.pctProficiencia ?? -1;
+        if (pb !== pa) return (pb - pa) * dirMul;
+      } else if (sortKey === 'wilson') {
         const wa = ea?.wilsonLower95 ?? -1;
         const wb = eb?.wilsonLower95 ?? -1;
-        if (wb !== wa) return wb - wa;
+        if (wb !== wa) return (wb - wa) * dirMul;
       } else if (sortKey === 'nota') {
         const na = ea?.notaMedia ?? -1;
         const nb = eb?.notaMedia ?? -1;
-        if (nb !== na) return nb - na;
+        if (nb !== na) return (nb - na) * dirMul;
       } else if (sortKey === 'avaliados') {
         const na = ea?.avaliados ?? -1;
         const nb = eb?.avaliados ?? -1;
-        if (nb !== na) return nb - na;
+        if (nb !== na) return (nb - na) * dirMul;
+      } else if (sortKey === 'participacao') {
+        const ta = ea?.taxaParticipacao ?? -1;
+        const tb = eb?.taxaParticipacao ?? -1;
+        if (tb !== ta) return (tb - ta) * dirMul;
       } else if (sortKey === 'deltaUp') {
         const da = a.delta25to26.pp ?? -999;
         const db = b.delta25to26.pp ?? -999;
-        if (db !== da) return db - da;
+        if (db !== da) return (db - da) * dirMul;
       } else if (sortKey === 'deltaDown') {
         const da = a.delta25to26.pp ?? 999;
         const db = b.delta25to26.pp ?? 999;
-        if (da !== db) return da - db;
+        if (da !== db) return (da - db) * dirMul;
       }
 
       const ra = ea?.rankNacional ?? 9999;
       const rb = eb?.rankNacional ?? 9999;
-      if (ra !== rb) return ra - rb;
+      if (ra !== rb) return (ra - rb) * dirMul;
       return (eb?.avaliados ?? 0) - (ea?.avaliados ?? 0);
     });
 
     return list;
   }, [courses, filters, yr, favorites]);
+
+  const handleColumnSort = (col: SortKey) => {
+    if (filters.sort === col) {
+      onUpdateFilter('sortDir', filters.sortDir === 'desc' ? 'asc' : 'desc');
+    } else {
+      onApplyFilterPatch({ sort: col, sortDir: 'desc' });
+    }
+  };
+
+  const PRESETS: {
+    id: string;
+    label: string;
+    isActive: boolean;
+    patch: Partial<FilterState>;
+  }[] = [
+    {
+      id: 'pub-c5',
+      label: 'Públicas C5',
+      isActive: filters.cat === 'all_public' && filters.conceito === '5',
+      patch: { cat: 'all_public', conceito: '5', sort: 'pct', sortDir: 'desc' },
+    },
+    {
+      id: 'top-jumps',
+      label: 'Maiores saltos 25→26',
+      isActive: filters.sort === 'deltaUp' && filters.minN === 30,
+      patch: { edition: 'compare', sort: 'deltaUp', sortDir: 'desc', minN: 30 },
+    },
+    {
+      id: 'shrink-35',
+      label: 'Redução severa (Δn ≤ −35%)',
+      isActive: filters.shrinkOnly,
+      patch: { edition: 'compare', shrinkOnly: true, sort: 'deltaUp', sortDir: 'desc' },
+    },
+    {
+      id: 'large-n',
+      label: 'Turmas grandes (n ≥ 80)',
+      isActive: filters.minN === 80 && !filters.shrinkOnly && filters.cat === 'all',
+      patch: { minN: 80, sort: 'pct', sortDir: 'desc' },
+    },
+    {
+      id: 'high-part',
+      label: 'Alta adesão (≥ 80%)',
+      isActive: filters.minParticipacao === 80,
+      patch: { minParticipacao: 80, sort: 'pct', sortDir: 'desc' },
+    },
+  ];
 
   const hasActiveFilters =
     filters.q.trim() !== '' ||
@@ -217,7 +304,9 @@ export function RankingView({
     filters.cebasOnly ||
     filters.favOnly ||
     filters.includeSc ||
-    filters.minN > 0;
+    filters.shrinkOnly ||
+    filters.minN > 0 ||
+    filters.minParticipacao > 0;
 
   const visibleCourses = filtered.slice(0, pageSize);
   const natPct = analytics.national[yr].pctPonderada;
@@ -325,16 +414,54 @@ export function RankingView({
             <CustomSelect
               value={filters.sort}
               options={SORT_OPTIONS}
-              onChange={(v) => onUpdateFilter('sort', v as SortKey)}
+              onChange={(v) => onApplyFilterPatch({ sort: v as SortKey, sortDir: 'desc' })}
               ariaLabel="Ordenar ranking"
             />
           </div>
         </div>
 
+        {/* 1-Click Quick Filter Presets */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 hairline-t">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted mr-1 whitespace-nowrap">
+            <Sparkles className="w-3 h-3 shrink-0" />
+            Atalhos:
+          </span>
+          {PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                if (p.isActive) {
+                  onResetFilters();
+                } else {
+                  onApplyFilterPatch(p.patch, true);
+                  setPageSize(60);
+                }
+              }}
+              className="tactile inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer"
+              style={
+                p.isActive
+                  ? {
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent-ink)',
+                      borderColor: 'var(--accent-primary)',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--ink-secondary)',
+                      borderColor: 'var(--border-hairline)',
+                    }
+              }
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
         {/* Secondary Controls Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 hairline-t">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2.5 surface-subtle rounded-[12px] px-3 py-1.5 max-w-full">
+            <div className="inline-flex items-center gap-2 surface-subtle rounded-[12px] px-3 py-1.5 max-w-full">
               <label
                 htmlFor="minNFilter"
                 className="text-xs font-medium text-secondary whitespace-nowrap shrink-0"
@@ -349,10 +476,33 @@ export function RankingView({
                 step={10}
                 value={filters.minN}
                 onChange={(e) => onUpdateFilter('minN', Number(e.target.value))}
-                className="w-24 ds-range cursor-pointer"
+                className="w-20 ds-range cursor-pointer"
               />
-              <span className="tabular-num text-xs font-semibold min-w-[2ch] text-right text-primary">
+              <span className="tabular-num text-xs font-semibold min-w-[2.5ch] text-right text-primary">
                 {filters.minN}
+              </span>
+            </div>
+
+            <div className="inline-flex items-center gap-2 surface-subtle rounded-[12px] px-3 py-1.5 max-w-full">
+              <label
+                htmlFor="minPartFilter"
+                className="text-xs font-medium text-secondary whitespace-nowrap shrink-0"
+                title="Taxa mínima de comparecimento (avaliados / inscritos)"
+              >
+                Mín. adesão:
+              </label>
+              <input
+                id="minPartFilter"
+                type="range"
+                min={0}
+                max={90}
+                step={10}
+                value={filters.minParticipacao}
+                onChange={(e) => onUpdateFilter('minParticipacao', Number(e.target.value))}
+                className="w-20 ds-range cursor-pointer"
+              />
+              <span className="tabular-num text-xs font-semibold min-w-[3.5ch] text-right text-primary">
+                {filters.minParticipacao}%
               </span>
             </div>
 
@@ -376,8 +526,20 @@ export function RankingView({
                   ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-ink)] font-semibold'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-secondary hover:text-primary'
               }`}
+              title={
+                favorites.size > 0
+                  ? `${favorites.size} curso(s) salvos neste navegador`
+                  : 'Favorite cursos para encontrá-los rapidamente'
+              }
             >
-              <Star className="w-3.5 h-3.5 shrink-0" />
+              <Star
+                className="w-3.5 h-3.5 shrink-0"
+                style={
+                  favorites.size > 0
+                    ? { color: 'var(--accent-primary)', fill: 'var(--accent-primary)' }
+                    : undefined
+                }
+              />
               <span className="tabular-num">Favoritos&nbsp;({favorites.size})</span>
             </button>
 
@@ -465,25 +627,79 @@ export function RankingView({
                 <th className="py-3 px-2 whitespace-nowrap" title="Salvar favorito">
                   Fav
                 </th>
-                <th className="py-3 px-2.5 whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    #
-                    {filters.sort !== 'pct' && (
-                      <ArrowDownUp className="w-3 h-3 text-[var(--accent-ink)] shrink-0" />
-                    )}
-                  </span>
-                </th>
+                <th className="py-3 px-2.5 whitespace-nowrap">#</th>
                 <th className="py-3 px-3">Instituição &amp; Campus</th>
                 <th className="py-3 px-3 hidden lg:table-cell whitespace-nowrap">Categoria</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Avaliados</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap min-w-[175px]">
-                  {filters.sort === 'wilson'
-                    ? 'IC95 / Prof.'
-                    : filters.sort === 'nota'
-                      ? 'TRI / Prof.'
-                      : 'Proficiência'}
+                <th className="py-3 px-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => handleColumnSort('avaliados')}
+                    className="inline-flex items-center justify-end gap-1 hover:text-primary cursor-pointer whitespace-nowrap"
+                    style={
+                      filters.sort === 'avaliados' ? { color: 'var(--accent-ink)' } : undefined
+                    }
+                    title="Ordenar por número de avaliados"
+                  >
+                    <span>Avaliados</span>
+                    {filters.sort === 'avaliados' ? (
+                      filters.sortDir === 'desc' ? (
+                        <ArrowDown className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <ArrowUp className="w-3 h-3 shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-50 shrink-0" />
+                    )}
+                  </button>
                 </th>
-                <th className="py-3 pl-2 pr-5 text-center whitespace-nowrap">MEC</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap min-w-[175px]">
+                  <button
+                    type="button"
+                    onClick={() => handleColumnSort('pct')}
+                    className="inline-flex items-center justify-end gap-1 hover:text-primary cursor-pointer whitespace-nowrap"
+                    style={filters.sort === 'pct' ? { color: 'var(--accent-ink)' } : undefined}
+                    title="Ordenar por percentual de proficiência"
+                  >
+                    <span>
+                      {filters.sort === 'wilson'
+                        ? 'IC95 / Prof.'
+                        : filters.sort === 'nota'
+                          ? 'TRI / Prof.'
+                          : filters.sort === 'participacao'
+                            ? 'Adesão / Prof.'
+                            : 'Proficiência'}
+                    </span>
+                    {filters.sort === 'pct' ? (
+                      filters.sortDir === 'desc' ? (
+                        <ArrowDown className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <ArrowUp className="w-3 h-3 shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-50 shrink-0" />
+                    )}
+                  </button>
+                </th>
+                <th className="py-3 pl-2 pr-5 text-center whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => handleColumnSort('mec')}
+                    className="inline-flex items-center justify-center gap-1 hover:text-primary cursor-pointer whitespace-nowrap"
+                    style={filters.sort === 'mec' ? { color: 'var(--accent-ink)' } : undefined}
+                    title="Ordenar por Conceito MEC"
+                  >
+                    <span>MEC</span>
+                    {filters.sort === 'mec' ? (
+                      filters.sortDir === 'desc' ? (
+                        <ArrowDown className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <ArrowUp className="w-3 h-3 shrink-0" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="w-3 h-3 opacity-50 shrink-0" />
+                    )}
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-hairline)' }}>
@@ -605,6 +821,15 @@ export function RankingView({
                               <span>Δn&nbsp;{fmtDeltaPct(delta.nDiffPct)}</span>
                             </span>
                           )}
+                          {ed.taxaParticipacao !== null && ed.taxaParticipacao < 70 && (
+                            <span
+                              className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                              style={{ backgroundColor: 'var(--warn-bg)', color: 'var(--warn-fg)' }}
+                              title={`Baixa taxa de comparecimento: apenas ${fmtPct(ed.taxaParticipacao, 0)} dos inscritos realizaram a prova`}
+                            >
+                              Adesão&nbsp;{fmtPct(ed.taxaParticipacao, 0)}
+                            </span>
+                          )}
                           {isCompare && delta.estreante2026 && (
                             <span
                               className="tabular-num inline-flex items-center whitespace-nowrap shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full"
@@ -626,11 +851,18 @@ export function RankingView({
                         <span className="text-xs text-secondary">{c.categoria}</span>
                       </td>
                       <td className="py-3.5 px-3 align-middle text-right tabular-num text-xs whitespace-nowrap">
-                        <div className="text-primary font-semibold">{fmtInt(ed.avaliados)}</div>
+                        <div className="text-primary font-semibold">
+                          {fmtInt(ed.avaliados)}
+                          {ed.taxaParticipacao !== null && (
+                            <span className="text-[11px] font-normal text-muted ml-1">
+                              ({fmtPct(ed.taxaParticipacao, 0)})
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-muted mt-0.5">
                           {ed.proficientes !== null ? `${fmtInt(ed.proficientes)}\u00A0prof.` : '—'}
                           {isCompare && delta.nDiffPct !== null ? (
-                            <span className="ml-1">({fmtDeltaPct(delta.nDiffPct)})</span>
+                            <span className="ml-1">· Δn {fmtDeltaPct(delta.nDiffPct)}</span>
                           ) : null}
                         </div>
                       </td>
@@ -851,6 +1083,9 @@ export function RankingView({
                       </div>
                       <span className="tabular-num text-xs text-muted whitespace-nowrap">
                         n&nbsp;=&nbsp;{fmtInt(ed.avaliados)}
+                        {ed.taxaParticipacao !== null
+                          ? ` · Adesão\u00A0${fmtPct(ed.taxaParticipacao, 0)}`
+                          : ''}
                         {filters.sort === 'wilson' && ed.wilsonLower95 !== null
                           ? ` · IC95:\u00A0${fmtPct(ed.wilsonLower95)}`
                           : filters.sort === 'nota' && ed.notaMedia !== null

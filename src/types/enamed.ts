@@ -2,7 +2,16 @@ export type Region = 'N' | 'NE' | 'CO' | 'SE' | 'S';
 export type EditionYear = '2025' | '2026';
 export type EditionMode = 'compare' | '2026' | '2025';
 export type TabId = 'ranking' | 'evolucao' | 'analises' | 'mapa';
-export type SortKey = 'pct' | 'wilson' | 'nota' | 'deltaUp' | 'deltaDown' | 'avaliados';
+export type SortKey =
+  | 'pct'
+  | 'wilson'
+  | 'nota'
+  | 'deltaUp'
+  | 'deltaDown'
+  | 'avaliados'
+  | 'mec'
+  | 'participacao';
+export type SortDir = 'desc' | 'asc';
 export type ConceitoStatus = 'avaliado' | 'SC' | 'sub_judice';
 export type ThemeMode = 'light' | 'dark';
 
@@ -231,6 +240,9 @@ export interface FilterState {
   cebasOnly: boolean;
   favOnly: boolean;
   includeSc: boolean;
+  shrinkOnly: boolean;
   minN: number;
+  minParticipacao: number;
   sort: SortKey;
+  sortDir: SortDir;
 }

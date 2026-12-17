@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnalyticsView } from './components/AnalyticsView';
+import { CommandPalette } from './components/CommandPalette';
 import { CompareModal } from './components/CompareModal';
 import { CompareTray } from './components/CompareTray';
 import { CourseDrawer } from './components/CourseDrawer';
@@ -14,9 +15,12 @@ import { useAppState } from './hooks/useAppState';
 import { activeYearForEdition } from './utils/format';
 
 export function App() {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
   const {
     filters,
     updateFilter,
+    applyFilterPatch,
     resetFilters,
     compareIds,
     toggleCompare,
@@ -43,6 +47,17 @@ export function App() {
     copyShareUrl,
   } = useAppState();
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const yr = activeYearForEdition(filters.edition);
 
   const isFiltered =
@@ -53,7 +68,9 @@ export function App() {
     filters.conceito !== 'all' ||
     filters.cebasOnly ||
     filters.favOnly ||
-    filters.minN > 0;
+    filters.shrinkOnly ||
+    filters.minN > 0 ||
+    filters.minParticipacao > 0;
 
   // Slice used for KPI Strip when filters are active in Ranking tab
   const kpiFilteredCourses = useMemo(() => {
@@ -68,7 +85,15 @@ export function App() {
       }
       if (filters.uf !== 'all' && c.uf !== filters.uf) return false;
       if (filters.regiao !== 'all' && c.regiao !== filters.regiao) return false;
-      if (filters.cat !== 'all' && c.categoria !== filters.cat) return false;
+      if (filters.cat !== 'all') {
+        if (filters.cat === 'all_public') {
+          if (!c.categoria.startsWith('Pública')) return false;
+        } else if (filters.cat === 'all_private') {
+          if (c.categoria.startsWith('Pública')) return false;
+        } else if (c.categoria !== filters.cat) {
+          return false;
+        }
+      }
       if (filters.conceito !== 'all') {
         const cm = ed.conceitoMec;
         if (filters.conceito === '4-5') {
@@ -81,7 +106,14 @@ export function App() {
       }
       if (filters.cebasOnly && !c.cebas) return false;
       if (filters.favOnly && !favorites.has(c.coCurso)) return false;
+      if (filters.shrinkOnly && !c.delta25to26.alertaEncolhimento) return false;
       if (filters.minN > 0 && (ed.avaliados ?? 0) < filters.minN) return false;
+      if (
+        filters.minParticipacao > 0 &&
+        (ed.taxaParticipacao ?? -1) < filters.minParticipacao
+      ) {
+        return false;
+      }
       return true;
     });
   }, [courses, filters, yr, favorites, isFiltered]);
@@ -109,6 +141,7 @@ export function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onShareUrl={copyShareUrl}
+        onOpenSearch={() => setPaletteOpen(true)}
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-8">
@@ -141,6 +174,7 @@ export function App() {
                 analytics={analytics}
                 filters={filters}
                 onUpdateFilter={updateFilter}
+                onApplyFilterPatch={applyFilterPatch}
                 onResetFilters={resetFilters}
                 favorites={favorites}
                 onToggleFavorite={toggleFavorite}
@@ -207,6 +241,7 @@ export function App() {
           isCompared={activeCourse ? compareIds.includes(activeCourse.coCurso) : false}
           onToggleFavorite={toggleFavorite}
           onToggleCompare={toggleCompare}
+          onShowToast={showToast}
           onClose={closeCourseDrawer}
         />
       )}
@@ -216,9 +251,21 @@ export function App() {
         courses={selectedCompareCourses}
         detailsMap={detailsMap}
         edition={filters.edition}
+        theme={theme}
         onClose={() => setCompareOpen(false)}
         onRemoveCourse={toggleCompare}
         onOpenDrawer={openCourseDrawer}
+        onShowToast={showToast}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        courses={courses}
+        favorites={favorites}
+        edition={filters.edition}
+        onClose={() => setPaletteOpen(false)}
+        onSelectCourse={openCourseDrawer}
+        onSelectTab={(t) => updateFilter('tab', t)}
       />
 
       <Toast message={toastMsg} />

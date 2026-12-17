@@ -1,4 +1,4 @@
-import { Moon, Share2, Sun } from 'lucide-react';
+import { Moon, Search, Share2, Sun } from 'lucide-react';
 import type { EditionMode, TabId, ThemeMode } from '../types/enamed';
 
 interface MastheadProps {
@@ -9,6 +9,7 @@ interface MastheadProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onShareUrl: () => void;
+  onOpenSearch: () => void;
 }
 
 const TABS: { id: TabId; label: string }[] = [
@@ -26,6 +27,7 @@ export function Masthead({
   theme,
   onToggleTheme,
   onShareUrl,
+  onOpenSearch,
 }: MastheadProps) {
   return (
     <header
@@ -85,6 +87,20 @@ export function Masthead({
                 </span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="btn-apple-secondary px-2.5 sm:px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              title="Busca rápida de cursos (Ctrl+K ou ⌘K)"
+              aria-label="Abrir busca rápida de cursos"
+            >
+              <Search className="w-3.5 h-3.5 text-secondary shrink-0" />
+              <span className="hidden md:inline text-secondary">Buscar</span>
+              <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-[6px] surface-subtle text-[10px] font-semibold text-muted leading-none">
+                ⌘K
+              </kbd>
+            </button>
 
             <button
               type="button"

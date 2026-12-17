@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
-import type { CourseDetail, CourseSummary, EditionMode } from '../types/enamed';
+import { ImageDown, X } from 'lucide-react';
+import type { CourseDetail, CourseSummary, EditionMode, ThemeMode } from '../types/enamed';
+import { exportCompareCardPng } from '../utils/exportCard';
 import {
   activeYearForEdition,
   AREAS_2025_LABELS,
@@ -18,9 +19,11 @@ interface CompareModalProps {
   courses: CourseSummary[];
   detailsMap: Record<string, CourseDetail> | null;
   edition: EditionMode;
+  theme: ThemeMode;
   onClose: () => void;
   onRemoveCourse: (coCurso: string) => void;
   onOpenDrawer: (coCurso: string) => void;
+  onShowToast: (msg: string) => void;
 }
 
 export function CompareModal({
@@ -28,9 +31,11 @@ export function CompareModal({
   courses,
   detailsMap,
   edition,
+  theme,
   onClose,
   onRemoveCourse,
   onOpenDrawer,
+  onShowToast,
 }: CompareModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -169,14 +174,28 @@ export function CompareModal({
               Comparação direta das edições 2025 e 2026 · clique na sigla para abrir o Raio-X
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tactile p-2 rounded-full surface-subtle text-secondary hover:text-primary cursor-pointer shrink-0 inline-flex items-center justify-center"
-            aria-label="Fechar comparador"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                exportCompareCardPng(courses, edition, theme);
+                onShowToast('Comparativo salvo em PNG');
+              }}
+              className="btn-apple-secondary px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              title="Baixar comparativo em imagem PNG"
+            >
+              <ImageDown className="w-3.5 h-3.5 text-secondary shrink-0" />
+              <span>Salvar PNG</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="tactile p-2 rounded-full surface-subtle text-secondary hover:text-primary cursor-pointer shrink-0 inline-flex items-center justify-center"
+              aria-label="Fechar comparador"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto rounded-[14px] border" style={{ borderColor: 'var(--border-hairline)' }}>
